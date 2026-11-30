@@ -1,0 +1,740 @@
+<title>Microrred Biobjetivo NSGA-II</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;600;700;800&family=Source+Sans+3:ital,wght@0,400;0,600;1,400&family=JetBrains+Mono:wght@400;500&display=swap">
+<script>
+window.MathJax = {
+  tex: { inlineMath: [['\\(', '\\)']], displayMath: [['\\[', '\\]']] },
+  svg: { fontCache: 'global' },
+  startup: { typeset: true }
+};
+</script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/mathjax/3.2.2/es5/tex-svg-full.js" defer></script>
+<style>
+/* Layout: índice fijo a la izquierda (escritorio) + columna de lectura; una columna en teléfono.
+   Color: cada TIPO de término tiene su color (decisión continua, binaria, entrada, calculado). */
+:root {
+  --bg: #f6f7f6;
+  --panel: #ffffff;
+  --ink: #15201d;
+  --ink-2: #4a5753;
+  --ink-3: #7a8783;
+  --line: #dde3e0;
+  --accent: #0f6e5c;
+  --accent-soft: #e2f1ec;
+  --t-cont: #2a62c9;  --t-cont-bg: #e5edfb;
+  --t-bin:  #7a3fc0;  --t-bin-bg:  #f0e8fa;
+  --t-in:   #56625e;  --t-in-bg:   #eceeed;
+  --t-calc: #a35a00;  --t-calc-bg: #fbefdd;
+  --warn: #9a4b00; --warn-bg: #fff3e3;
+  --m-g: #b42318; --m-g-bg: #fde8e6; --m-desp: #0f6e5c; --m-desp-bg: #dcefe9;
+  --s1: #2a78d6; --s2: #eb6834;
+  --grid: #e6eae8;
+  --f-display: "Archivo", "Helvetica Neue", Arial, sans-serif;
+  --f-body: "Source Sans 3", "Segoe UI", Arial, sans-serif;
+  --f-mono: "JetBrains Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #111715; --panel: #18201d; --ink: #e8eeeb; --ink-2: #b2bdb9; --ink-3: #87938f;
+    --line: #2a3531; --accent: #4cc3a6; --accent-soft: #173a31;
+    --t-cont: #79a6f2; --t-cont-bg: #1a2a45; --t-bin: #b896ee; --t-bin-bg: #2c2140;
+    --t-in: #a9b4b0; --t-in-bg: #252e2b; --t-calc: #f0a54a; --t-calc-bg: #3a2a14;
+    --warn: #f0a54a; --warn-bg: #33250f; --s1: #3987e5; --s2: #d95926; --grid: #26302d;
+    --m-g: #f2877b; --m-g-bg: #3d1a17; --m-desp: #4cc3a6; --m-desp-bg: #173a31;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #111715; --panel: #18201d; --ink: #e8eeeb; --ink-2: #b2bdb9; --ink-3: #87938f;
+  --line: #2a3531; --accent: #4cc3a6; --accent-soft: #173a31;
+  --t-cont: #79a6f2; --t-cont-bg: #1a2a45; --t-bin: #b896ee; --t-bin-bg: #2c2140;
+  --t-in: #a9b4b0; --t-in-bg: #252e2b; --t-calc: #f0a54a; --t-calc-bg: #3a2a14;
+  --warn: #f0a54a; --warn-bg: #33250f; --s1: #3987e5; --s2: #d95926; --grid: #26302d;
+  --m-g: #f2877b; --m-g-bg: #3d1a17; --m-desp: #4cc3a6; --m-desp-bg: #173a31;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body {
+  background: var(--bg); color: var(--ink);
+  font-family: var(--f-body); font-size: 17px; line-height: 1.6;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+}
+.shell { max-width: 1180px; margin: 0 auto; display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: 48px; padding-block: 40px 80px; }
+nav.toc { position: sticky; top: calc(env(safe-area-inset-top, 0px) + 24px); align-self: start; font-size: 14px; }
+nav.toc p { font-family: var(--f-display); font-weight: 700; text-transform: uppercase; letter-spacing: .08em; font-size: 12px; color: var(--ink-3); margin: 0 0 8px; }
+nav.toc ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; counter-reset: s; }
+nav.toc li { counter-increment: s; }
+nav.toc a { display: block; padding: 4px 10px; border-radius: 6px; color: var(--ink-2); text-decoration: none; }
+nav.toc a::before { content: counter(s) ". "; color: var(--ink-3); font-family: var(--f-mono); font-size: 12px; }
+nav.toc a:hover, nav.toc a:focus-visible { background: var(--accent-soft); color: var(--ink); outline: none; }
+main { min-width: 0; }
+header.hero { border-bottom: 1px solid var(--line); padding-bottom: 28px; margin-bottom: 8px; }
+.eyebrow { font-family: var(--f-mono); font-size: 13px; color: var(--accent); letter-spacing: .02em; margin: 0 0 10px; }
+h1 { font-family: var(--f-display); font-weight: 800; font-size: clamp(30px, 5vw, 46px); line-height: 1.08; letter-spacing: -.02em; margin: 0 0 14px; text-wrap: balance; }
+h2 { font-family: var(--f-display); font-weight: 700; font-size: 26px; letter-spacing: -.01em; margin: 0 0 12px; text-wrap: balance; }
+h3 { font-family: var(--f-display); font-weight: 600; font-size: 18px; margin: 28px 0 8px; }
+.lead { font-size: 19px; color: var(--ink-2); max-width: 64ch; margin: 0; }
+section { padding-top: 44px; scroll-margin-top: 16px; }
+p, li { max-width: 70ch; }
+a { color: var(--accent); }
+code, .mono { font-family: var(--f-mono); font-size: .86em; }
+code { background: var(--t-in-bg); padding: 1px 5px; border-radius: 4px; }
+.sys { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 18px; }
+.sys span { font-family: var(--f-mono); font-size: 13px; border: 1px solid var(--line); border-radius: 999px; padding: 3px 12px; color: var(--ink-2); background: var(--panel); }
+
+/* chips de tipo */
+.chip { display: inline-block; font-family: var(--f-body); font-weight: 600; font-size: 12.5px; line-height: 1.4; padding: 2px 9px; border-radius: 999px; white-space: nowrap; }
+.c-cont { color: var(--t-cont); background: var(--t-cont-bg); }
+.c-bin  { color: var(--t-bin);  background: var(--t-bin-bg); }
+.c-in   { color: var(--t-in);   background: var(--t-in-bg); }
+.c-calc { color: var(--t-calc); background: var(--t-calc-bg); }
+.legend-types { display: flex; flex-wrap: wrap; gap: 8px; margin: 14px 0 18px; }
+.legend-types button { cursor: pointer; border: 1px solid transparent; font: inherit; }
+.legend-types button[aria-pressed="false"] { opacity: .38; }
+.legend-types button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+.table-wrap { overflow-x: auto; border: 1px solid var(--line); border-radius: 10px; background: var(--panel); }
+table { border-collapse: collapse; width: 100%; font-size: 15px; }
+th, td { text-align: left; padding: 9px 14px; border-bottom: 1px solid var(--line); vertical-align: top; }
+th { font-family: var(--f-display); font-weight: 600; font-size: 13px; color: var(--ink-3); text-transform: uppercase; letter-spacing: .05em; background: var(--panel); }
+tr:last-child td { border-bottom: 0; }
+td.sym { white-space: nowrap; }
+td.num { font-variant-numeric: tabular-nums; font-family: var(--f-mono); font-size: 14px; white-space: nowrap; }
+td.unit { font-family: var(--f-mono); font-size: 13.5px; color: var(--ink-2); white-space: nowrap; }
+tr.grp td { background: var(--bg); font-family: var(--f-display); font-weight: 600; font-size: 13px; color: var(--ink-2); letter-spacing: .03em; }
+
+.eq { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 14px 18px; margin: 14px 0; overflow-x: auto; position: relative; }
+.eq .tag { position: absolute; top: 8px; right: 12px; font-family: var(--f-mono); font-size: 12px; color: var(--ink-3); }
+.eq mjx-container { color: var(--ink); }
+.note { border-left: 3px solid var(--accent); background: var(--accent-soft); padding: 12px 16px; border-radius: 0 8px 8px 0; margin: 16px 0; }
+.note.warn { border-color: var(--warn); background: var(--warn-bg); }
+.note p { margin: 0; }
+.note p + p { margin-top: 6px; }
+.note strong { color: var(--ink); }
+
+/* cromosoma */
+.chromo { display: flex; gap: 3px; margin: 14px 0 6px; min-width: 620px; }
+.chromo div { padding: 10px 8px; border-radius: 6px; font-family: var(--f-mono); font-size: 12.5px; text-align: center; line-height: 1.35; }
+.chromo small { display: block; font-family: var(--f-body); font-size: 11.5px; opacity: .85; }
+.chromo-wrap { overflow-x: auto; padding-bottom: 4px; }
+
+.m-calc { color: var(--t-in); background: var(--t-in-bg); }
+.m-cod  { color: var(--t-cont); background: var(--t-cont-bg); }
+.m-desp { color: var(--m-desp); background: var(--m-desp-bg); }
+.m-rep  { color: var(--t-calc); background: var(--t-calc-bg); }
+.m-g    { color: var(--m-g); background: var(--m-g-bg); }
+.mechs { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin: 16px 0; }
+.mech { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; min-width: 0; }
+.mech p { margin: 8px 0 0; font-size: 15px; line-height: 1.5; color: var(--ink-2); }
+table.map td:nth-child(3) { white-space: nowrap; }
+table.map td:nth-child(3) .chip { margin: 1px 0; }
+ol.steps ul { margin: 6px 0 0; padding-left: 18px; display: grid; gap: 4px; }
+ol.steps .eq { margin: 10px 0; }
+ol.steps { padding-left: 22px; display: grid; gap: 8px; }
+ol.steps li::marker { font-family: var(--f-mono); color: var(--accent); font-weight: 500; }
+
+/* gráficas */
+.charts { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 18px; margin-top: 16px; }
+.card { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 16px 16px 10px; min-width: 0; position: relative; }
+.card h4 { font-family: var(--f-display); font-weight: 600; font-size: 15px; margin: 0 0 2px; }
+.card .sub { font-size: 13px; color: var(--ink-3); margin: 0 0 6px; }
+.lg { display: flex; flex-wrap: wrap; gap: 14px; font-size: 13px; color: var(--ink-2); margin: 4px 0 2px; }
+.lg i { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 6px; vertical-align: -1px; }
+svg.chart { width: 100%; height: auto; display: block; overflow: visible; }
+svg.chart text { fill: var(--ink-3); font-family: var(--f-mono); font-size: 11px; }
+svg.chart .axis-title { fill: var(--ink-2); font-family: var(--f-body); font-size: 12px; }
+svg.chart .grid { stroke: var(--grid); stroke-width: 1; }
+svg.chart .base { stroke: var(--ink-3); stroke-width: 1; }
+.tip { position: absolute; pointer-events: none; background: var(--ink); color: var(--bg); font-size: 12.5px; line-height: 1.45; padding: 7px 10px; border-radius: 6px; white-space: nowrap; transform: translate(-50%, calc(-100% - 12px)); font-variant-numeric: tabular-nums; z-index: 2; }
+.kpis { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-top: 14px; }
+.kpi { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; }
+.kpi b { display: block; font-family: var(--f-display); font-size: 14px; margin-bottom: 4px; }
+.kpi span { font-size: 14px; color: var(--ink-2); font-variant-numeric: tabular-nums; }
+details { margin-top: 12px; }
+summary { cursor: pointer; color: var(--accent); font-weight: 600; }
+
+pre.code { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; overflow-x: auto; font-family: var(--f-mono); font-size: 13.5px; line-height: 1.55; }
+footer { margin-top: 56px; padding-top: 18px; border-top: 1px solid var(--line); font-size: 13.5px; color: var(--ink-3); }
+
+@media (max-width: 900px) {
+  .shell { grid-template-columns: minmax(0, 1fr); gap: 0; padding-block: 24px 60px; }
+  nav.toc { display: none; }
+  .charts { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 520px) { body { font-size: 16px; } .kpis { grid-template-columns: minmax(0, 1fr); } th, td { padding: 8px 10px; } }
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+html { scroll-behavior: smooth; }
+</style>
+
+<div class="shell">
+<nav class="toc" aria-label="Contenido">
+  <p>Contenido</p>
+  <ol>
+    <li><a href="#sistema">Sistema</a></li>
+    <li><a href="#nomenclatura">Nomenclatura</a></li>
+    <li><a href="#objetivos">Funciones objetivo</a></li>
+    <li><a href="#recursos">Modelo de recursos</a></li>
+    <li><a href="#restricciones">Restricciones</a></li>
+    <li><a href="#problema">Problema completo</a></li>
+    <li><a href="#implementacion">Del modelo al código</a></li>
+    <li><a href="#algoritmo">NSGA-II paso a paso</a></li>
+    <li><a href="#datos">Datos y parámetros</a></li>
+    <li><a href="#resultados">Resultados de referencia</a></li>
+    <li><a href="#consideraciones">Consideraciones</a></li>
+    <li><a href="#tarea">Tarea</a></li>
+    <li><a href="#codigo">Código</a></li>
+  </ol>
+</nav>
+
+<main>
+<header class="hero">
+  <p class="eyebrow">Distribución y Almacenamiento de Energía · Optimización multiobjetivo</p>
+  <h1>Planeación biobjetivo de una microrred con NSGA-II</h1>
+  <p class="lead">Cuánto PV, eólica y batería instalar en una microrred de Bogotá, buscando a la vez el menor costo total y la mayor capacidad renovable. Esta página fija el modelo definitivo, el tipo de cada término y las decisiones que necesita el código para resolverlo con una metaheurística.</p>
+  <div class="sys" aria-label="Componentes">
+    <span>Red externa</span><span>PV</span><span>WT</span><span>BSS</span><span>Demanda crítica</span><span>Demanda no crítica</span>
+  </div>
+</header>
+
+<section id="sistema">
+  <h2>El sistema y el horizonte</h2>
+  <p>La microrred está conectada a la red externa, que puede fallar (operación en isla). La demanda crítica siempre se atiende; la no crítica se puede desconectar hora a hora, con un costo. No hay vertimiento: toda la energía PV y WT disponible en cada hora se usa, se almacena o se exporta.</p>
+  <p>El horizonte de planeación es <strong>un año con resolución horaria</strong> (\(t = 0,\dots,8759\), \(\Delta t = 1\) h). La inversión ocurre al inicio del horizonte y no requiere corrección temporal; los costos de operación se traen a valor presente con una tasa horaria equivalente a la tasa anual de entrada.</p>
+</section>
+
+<section id="nomenclatura">
+  <h2>Nomenclatura</h2>
+  <p>Cada término del modelo cae en una de cuatro categorías. Los parámetros calculados que <em>no</em> dependen de las decisiones (por ejemplo las eficiencias horarias) se precalculan una vez; los términos calculados que <em>sí</em> dependen de ellas se evalúan para cada individuo.</p>
+  <div class="legend-types" role="group" aria-label="Filtrar por tipo">
+    <button type="button" class="chip c-cont" data-f="cont" aria-pressed="true">Variable de decisión continua</button>
+    <button type="button" class="chip c-bin" data-f="bin" aria-pressed="true">Variable de decisión binaria</button>
+    <button type="button" class="chip c-in" data-f="in" aria-pressed="true">Parámetro de entrada</button>
+    <button type="button" class="chip c-calc" data-f="calc" aria-pressed="true">Término calculado</button>
+  </div>
+  <div class="table-wrap">
+  <table id="tabla-nom">
+    <thead><tr><th>Símbolo</th><th>Descripción</th><th>Unidad</th><th>Tipo</th></tr></thead>
+    <tbody>
+      <tr class="grp"><td colspan="4">Planeación (una por tecnología, sin índice t)</td></tr>
+      <tr data-t="cont"><td class="sym">\(Cap^{PV}\)</td><td>Capacidad PV a instalar, con cotas \([0,\overline{Cap}^{PV}]\)</td><td class="unit">kW</td><td><span class="chip c-cont">Decisión continua</span></td></tr>
+      <tr data-t="cont"><td class="sym">\(Cap^{WT}\)</td><td>Capacidad eólica a instalar</td><td class="unit">kW</td><td><span class="chip c-cont">Decisión continua</span></td></tr>
+      <tr data-t="cont"><td class="sym">\(Cap^{BSS}\)</td><td>Capacidad de baterías a instalar (energía)</td><td class="unit">kWh</td><td><span class="chip c-cont">Decisión continua</span></td></tr>
+      <tr class="grp"><td colspan="4">Operación (una por hora)</td></tr>
+      <tr data-t="cont"><td class="sym">\(P_t^{BSS,ch}\)</td><td>Potencia de carga de la batería</td><td class="unit">kW</td><td><span class="chip c-cont">Decisión continua</span></td></tr>
+      <tr data-t="cont"><td class="sym">\(P_t^{BSS,dis}\)</td><td>Potencia de descarga de la batería</td><td class="unit">kW</td><td><span class="chip c-cont">Decisión continua</span></td></tr>
+      <tr data-t="bin"><td class="sym">\(x_t^{BSS,ch}\)</td><td>1 si la batería puede cargar en la hora t</td><td class="unit">—</td><td><span class="chip c-bin">Decisión binaria</span></td></tr>
+      <tr data-t="bin"><td class="sym">\(x_t^{BSS,dis}\)</td><td>1 si la batería puede descargar en la hora t</td><td class="unit">—</td><td><span class="chip c-bin">Decisión binaria</span></td></tr>
+      <tr data-t="bin"><td class="sym">\(x_t^{NC}\)</td><td>1 si la demanda no crítica está conectada</td><td class="unit">—</td><td><span class="chip c-bin">Decisión binaria</span></td></tr>
+      <tr data-t="calc"><td class="sym">\(P_t^{EG}\)</td><td>Potencia intercambiada con la red (+ compra, − venta). Se despeja del balance</td><td class="unit">kW</td><td><span class="chip c-calc">Calculado</span></td></tr>
+      <tr data-t="calc"><td class="sym">\(P_t^{PV},\ P_t^{WT}\)</td><td>Potencia PV y WT disponible (sin vertimiento)</td><td class="unit">kW</td><td><span class="chip c-calc">Calculado</span></td></tr>
+      <tr data-t="calc"><td class="sym">\(E_t^{BSS}\)</td><td>Energía almacenada (estado de carga). En el documento original: \(Cap_t^{BSS}\)</td><td class="unit">kWh</td><td><span class="chip c-calc">Calculado</span></td></tr>
+      <tr data-t="calc"><td class="sym">\(C_{inv}^{PV}, C_{inv}^{WT}, C_{inv}^{BSS}\)</td><td>Costos de inversión por tecnología</td><td class="unit">COP</td><td><span class="chip c-calc">Calculado</span></td></tr>
+      <tr data-t="calc"><td class="sym">\(C_t^{om}\)</td><td>Costo de operación en la hora t</td><td class="unit">COP</td><td><span class="chip c-calc">Calculado</span></td></tr>
+      <tr data-t="calc"><td class="sym">\(C_{inv}, C_{om}, f_1, f_2\)</td><td>Inversión, operación en valor presente y objetivos</td><td class="unit">COP, kW</td><td><span class="chip c-calc">Calculado</span></td></tr>
+      <tr class="grp"><td colspan="4">Series horarias de entrada</td></tr>
+      <tr data-t="in"><td class="sym">\(G_t,\ T_t^{amb},\ v_t\)</td><td>Irradiancia, temperatura ambiente y viento a la altura del buje (NASA POWER)</td><td class="unit">W/m², °C, m/s</td><td><span class="chip c-in">Entrada</span></td></tr>
+      <tr data-t="in"><td class="sym">\(\eta_t^{G},\ \eta_t^{T},\ \eta_t^{v}\)</td><td>Eficiencias por irradiancia, temperatura y viento. Se precalculan desde las series</td><td class="unit">—</td><td><span class="chip c-in">Entrada (precalculada)</span></td></tr>
+      <tr data-t="in"><td class="sym">\(P_t^{D,C},\ P_t^{D,NC}\)</td><td>Demanda crítica y no crítica</td><td class="unit">kW</td><td><span class="chip c-in">Entrada</span></td></tr>
+      <tr data-t="in"><td class="sym">\(A_t\)</td><td>Disponibilidad de la red: 1 disponible, 0 falla</td><td class="unit">—</td><td><span class="chip c-in">Entrada</span></td></tr>
+      <tr class="grp"><td colspan="4">Parámetros escalares</td></tr>
+      <tr data-t="in"><td class="sym">\(C^{PV},\ C^{WT}\)</td><td>Costo del kW instalado</td><td class="unit">COP/kW</td><td><span class="chip c-in">Entrada</span></td></tr>
+      <tr data-t="in"><td class="sym">\(C^{BSS}\)</td><td>Costo del kWh instalado</td><td class="unit">COP/kWh</td><td><span class="chip c-in">Entrada</span></td></tr>
+      <tr data-t="in"><td class="sym">\(C^{EG}\)</td><td>Precio de la energía de red, igual para compra y venta, constante</td><td class="unit">COP/kWh</td><td><span class="chip c-in">Entrada</span></td></tr>
+      <tr data-t="in"><td class="sym">\(C_{om}^{PV}, C_{om}^{WT}, C_{om}^{BSS,ch}, C_{om}^{BSS,dis}\)</td><td>Costos variables de O&amp;M</td><td class="unit">COP/kWh</td><td><span class="chip c-in">Entrada</span></td></tr>
+      <tr data-t="in"><td class="sym">\(C^{ENS}\)</td><td>Costo de la demanda no crítica no suministrada</td><td class="unit">COP/kWh</td><td><span class="chip c-in">Entrada</span></td></tr>
+      <tr data-t="in"><td class="sym">\(i_a\)</td><td>Tasa de descuento anual; se convierte a horaria \(i_h\)</td><td class="unit">—</td><td><span class="chip c-in">Entrada</span></td></tr>
+      <tr data-t="in"><td class="sym">\(\eta^{PE,PV},\ \eta^{PE,WT},\ \eta^{PE}\)</td><td>Eficiencias de electrónica de potencia (constantes); \(\eta^{PE}\) es la de la BSS, igual en carga y descarga</td><td class="unit">—</td><td><span class="chip c-in">Entrada</span></td></tr>
+      <tr data-t="in"><td class="sym">\(\gamma,\ NOCT,\ G_{STC}\)</td><td>Coeficiente de temperatura, temperatura nominal de operación de celda, irradiancia estándar</td><td class="unit">1/°C, °C, W/m²</td><td><span class="chip c-in">Entrada</span></td></tr>
+      <tr data-t="in"><td class="sym">\(v_{ci},\ v_r,\ v_{co}\)</td><td>Velocidades de arranque, nominal y de corte</td><td class="unit">m/s</td><td><span class="chip c-in">Entrada</span></td></tr>
+      <tr data-t="in"><td class="sym">\(SOC_{min},\ SOC_0\)</td><td>Estado de carga mínimo e inicial</td><td class="unit">—</td><td><span class="chip c-in">Entrada</span></td></tr>
+      <tr data-t="in"><td class="sym">\(\overline{P}^{EG}\)</td><td>Límite de intercambio con la red</td><td class="unit">kW</td><td><span class="chip c-in">Entrada</span></td></tr>
+      <tr data-t="in"><td class="sym">\(Presupuesto\)</td><td>Presupuesto máximo de inversión</td><td class="unit">COP</td><td><span class="chip c-in">Entrada</span></td></tr>
+    </tbody>
+  </table>
+  </div>
+</section>
+
+<section id="objetivos">
+  <h2>Funciones objetivo</h2>
+  <h3>f₁: costo total (minimizar)</h3>
+  <div class="eq"><span class="tag">(1)</span>\[ f_1(\vec{x}) = C_{inv}(\vec{x}) + C_{om}(\vec{x}) \]</div>
+  <div class="eq"><span class="tag">(2)</span>\[ C_{inv} = \underbrace{Cap^{PV}\, C^{PV}}_{C_{inv}^{PV}} + \underbrace{Cap^{WT}\, C^{WT}}_{C_{inv}^{WT}} + \underbrace{Cap^{BSS}\, C^{BSS}}_{C_{inv}^{BSS}} \]</div>
+  <div class="eq"><span class="tag">(3)</span>\[ C_{om}(\vec{x}) = \sum_{t=0}^{8759} \frac{C_t^{om}}{(1+i_h)^{t}}, \qquad i_h = (1+i_a)^{1/8760} - 1 \]</div>
+  <div class="eq"><span class="tag">(4)</span>\[ C_t^{om} = \Big[ P_t^{EG} C^{EG} + P_t^{PV} C_{om}^{PV} + P_t^{WT} C_{om}^{WT} + P_t^{BSS,ch} C_{om}^{BSS,ch} + P_t^{BSS,dis} C_{om}^{BSS,dis} + P_t^{D,NC}\,(1-x_t^{NC})\, C^{ENS} \Big]\Delta t \]</div>
+  <div class="note"><p>Cuando \(P_t^{EG} &lt; 0\) (venta), el primer término es un ingreso. El último término es nuevo frente al documento original: sin él, desconectar la carga no crítica siempre reduciría \(f_1\) y el optimizador la apagaría todo el año.</p></div>
+  <h3>f₂: capacidad renovable instalada (maximizar)</h3>
+  <div class="eq"><span class="tag">(5)</span>\[ f_2(\vec{x}) = Cap^{PV} + Cap^{WT} \]</div>
+</section>
+
+<section id="recursos">
+  <h2>Modelo de los recursos</h2>
+  <p>Las eficiencias \(\eta_t^G, \eta_t^T, \eta_t^v\) dependen solo del clima, así que se calculan una vez para las 8760 horas. La potencia disponible es lineal en la capacidad instalada.</p>
+  <h3>Fotovoltaico</h3>
+  <div class="eq"><span class="tag">(6)</span>\[ P_t^{PV} = Cap^{PV}\, \eta_t^{G}\, \eta_t^{T}\, \eta^{PE,PV}, \qquad \eta_t^{G} = \frac{G_t}{G_{STC}} \]</div>
+  <div class="eq"><span class="tag">(7)</span>\[ T_t^{cel} = T_t^{amb} + \frac{NOCT - 20}{800}\, G_t, \qquad \eta_t^{T} = 1 + \gamma\,\big(T_t^{cel} - 25\big) \]</div>
+  <h3>Eólico (curva lineal entre arranque y nominal)</h3>
+  <div class="eq"><span class="tag">(8)</span>\[ P_t^{WT} = Cap^{WT}\, \eta_t^{v}\, \eta^{PE,WT}, \qquad \eta_t^{v} = \begin{cases} 0 & v_t &lt; v_{ci} \ \text{o}\ v_t &gt; v_{co} \\[2pt] \dfrac{v_t - v_{ci}}{v_r - v_{ci}} & v_{ci} \le v_t &lt; v_r \\[6pt] 1 & v_r \le v_t \le v_{co} \end{cases} \]</div>
+  <p>La serie de viento ya está a la altura del buje (WS50M, 50 m): no se corrige.</p>
+</section>
+
+<section id="restricciones">
+  <h2>Restricciones</h2>
+  <h3>Batería</h3>
+  <div class="eq"><span class="tag">(9)</span>\[ E_t^{BSS} = E_{t-1}^{BSS} + P_t^{BSS,ch}\,\Delta t\,\eta^{PE} - P_t^{BSS,dis}\,\frac{\Delta t}{\eta^{PE}}, \qquad E_{0}^{BSS} = SOC_0\, Cap^{BSS} \]</div>
+  <div class="eq"><span class="tag">(10)</span>\[ SOC_{min}\, Cap^{BSS} \le E_t^{BSS} \le Cap^{BSS} \]</div>
+  <div class="eq"><span class="tag">(11)</span>\[ 0 \le P_t^{BSS,ch} \le 1.0\, Cap^{BSS}\, x_t^{BSS,ch}, \qquad 0 \le P_t^{BSS,dis} \le 0.7\, Cap^{BSS}\, x_t^{BSS,dis} \]</div>
+  <div class="eq"><span class="tag">(12)</span>\[ x_t^{BSS,ch} + x_t^{BSS,dis} \le 1 \]</div>
+  <div class="note"><p><strong>Por qué hace falta (10).</strong> Los límites (11) restringen cuánto entra o sale en cada hora (1C y 0.7C), no cuánto se acumula. Sin (10), tres horas seguidas de carga a 1C guardarían \(3\,Cap^{BSS}\). El SOC final queda libre y se reporta como indicador.</p></div>
+  <h3>Balance de potencia con prioridad de cargas críticas</h3>
+  <div class="eq"><span class="tag">(13)</span>\[ P_t^{PV} + P_t^{WT} + P_t^{EG} A_t + P_t^{BSS,dis} - P_t^{D,C} - P_t^{D,NC}\, x_t^{NC} - P_t^{BSS,ch} = 0 \]</div>
+  <h3>Intercambio con la red (escenario regulatorio, parámetro de entrada)</h3>
+  <div class="eq"><span class="tag">(14a)</span>\[ \text{Sin venta de excedentes:}\quad P_t^{EG} \ge 0 \]</div>
+  <div class="eq"><span class="tag">(14b)</span>\[ \text{Con venta de excedentes:}\quad -\overline{P}^{EG} \le P_t^{EG} \le \overline{P}^{EG} \]</div>
+  <h3>Presupuesto y cotas</h3>
+  <div class="eq"><span class="tag">(15)</span>\[ C_{inv}^{PV} + C_{inv}^{WT} + C_{inv}^{BSS} \le Presupuesto \]</div>
+  <div class="eq"><span class="tag">(16)</span>\[ 0 \le Cap^{PV} \le \overline{Cap}^{PV}, \quad 0 \le Cap^{WT} \le \overline{Cap}^{WT}, \quad 0 \le Cap^{BSS} \le \overline{Cap}^{BSS} \]</div>
+</section>
+
+<section id="problema">
+  <h2>Problema completo</h2>
+  <div class="eq">\[ \min_{\vec{x}} \ \big[\, f_1(\vec{x}),\ -f_2(\vec{x}) \,\big] \quad \text{s.a. (6)–(16)} \]</div>
+  <div class="eq">\[ \vec{x} = \Big[\, Cap^{PV},\ Cap^{WT},\ Cap^{BSS},\ \{P_t^{BSS,ch}\},\ \{P_t^{BSS,dis}\},\ \{x_t^{BSS,ch}\},\ \{x_t^{BSS,dis}\},\ \{x_t^{NC}\} \,\Big]_{t=0}^{8759} \]</div>
+  <p>Maximizar \(f_2\) se escribe como minimizar \(-f_2\). Los dos objetivos están en conflicto: cada kW PV adicional cuesta 3.8 M COP y genera unos 1 550 kWh al año, que valen cerca de 1.4 M COP de energía de red, así que más capacidad renovable siempre sube \(f_1\) en un horizonte anual.</p>
+</section>
+
+<section id="implementacion">
+  <h2>Del modelo al código</h2>
+  <p>NSGA-II no ve las ecuaciones del modelo. Solo trabaja con un vector de números (el cromosoma) y le pide al problema dos cosas: los objetivos \(F(\vec{x}) = [f_1, -f_2]\) y un vector de restricciones \(G(\vec{x})\), donde cada componente debe cumplir \(g_j \le 0\). Todo lo demás es responsabilidad del código que escribimos.</p>
+  <p>Por eso cada ecuación del modelo termina cumplida por <strong>uno de cinco mecanismos</strong>. Elegir bien el mecanismo es la parte central de implementar un modelo en una metaheurística.</p>
+
+  <div class="mechs">
+    <div class="mech"><span class="chip m-calc">Cálculo directo</span><p>La ecuación <em>define</em> un término a partir de otros. No restringe nada: el código simplemente la evalúa. Ejemplo: \(C_{inv} = Cap^{PV} C^{PV} + \dots\)</p></div>
+    <div class="mech"><span class="chip m-cod">Codificación</span><p>Los genes y sus cotas se diseñan de modo que la restricción <em>no se pueda violar</em>. El algoritmo nunca genera un valor fuera del dominio. Ejemplo: \(0 \le Cap^{PV} \le 300\) son las cotas del gen.</p></div>
+    <div class="mech"><span class="chip m-desp">Despeje</span><p>Una igualdad se usa para <em>calcular</em> una variable, que deja de ser gen. La igualdad se cumple siempre. Ejemplo: \(P_t^{EG}\) sale del balance.</p></div>
+    <div class="mech"><span class="chip m-rep">Reparación</span><p>Antes de evaluar, el código <em>modifica</em> el individuo para que la cumpla y escribe los genes corregidos de vuelta en el cromosoma. Ejemplo: recortar la carga si la batería se llenaría.</p></div>
+    <div class="mech"><span class="chip m-g">g(x) ≤ 0</span><p>La restricción se le <em>entrega al algoritmo</em> como componente de \(G\). NSGA-II la maneja con la regla de factibilidad: prefiere individuos que la cumplan, pero puede generar y conservar individuos que no.</p></div>
+  </div>
+  <div class="note"><p><strong>Regla práctica.</strong> Si se puede, prefiera codificación, luego despeje, luego reparación, y deje como \(g(x) \le 0\) solo lo que no se pueda resolver antes. Cada paso hacia la derecha le traslada más trabajo a la búsqueda aleatoria. Las igualdades casi nunca deben quedar como \(g(x)\): un algoritmo genético prácticamente nunca acierta un valor exacto.</p></div>
+
+  <h3>Ecuación por ecuación</h3>
+  <div class="table-wrap"><table class="map">
+    <thead><tr><th>Ec.</th><th>Qué expresa</th><th>Mecanismo</th><th>Cómo queda en el código</th></tr></thead>
+    <tbody>
+      <tr><td class="num">(1)–(5)</td><td>Objetivos y costos</td><td><span class="chip m-calc">Cálculo directo</span></td><td>Se evalúan para cada individuo en <code>Microrred.simular()</code>. Se entrega \(F = [f_1,\ -f_2]\).</td></tr>
+      <tr><td class="num">(6)–(8)</td><td>Potencia PV y WT</td><td><span class="chip m-calc">Cálculo directo</span></td><td>Las eficiencias no dependen de \(\vec{x}\): se precalculan una vez como \(k_t^{PV} = \eta_t^G \eta_t^T \eta^{PE,PV}\) y \(k_t^{WT} = \eta_t^v \eta^{PE,WT}\). Por individuo solo se hace \(P_t^{PV} = Cap^{PV} k_t^{PV}\).</td></tr>
+      <tr><td class="num">(9)</td><td>Dinámica del SOC</td><td><span class="chip m-calc">Cálculo directo</span></td><td>No es restricción: define \(E_t^{BSS}\). Se simula hora a hora dentro de la reparación, porque (10) depende de ella.</td></tr>
+      <tr><td class="num">(10)</td><td>Límites del SOC</td><td><span class="chip m-rep">Reparación</span></td><td>Paso R3: se recorta \(P_t^{ch}\) o \(P_t^{dis}\) para que \(E_t\) no salga de \([0.2\,Cap^{BSS},\ Cap^{BSS}]\).</td></tr>
+      <tr><td class="num">(11)</td><td>Límites de potencia de la BSS</td><td><span class="chip m-cod">Codificación</span></td><td>El gen es la fracción \(p_t \in [0,1]\) y \(P_t^{ch} = p_t^{ch} \cdot 1.0\,Cap^{BSS} \cdot x_t^{ch}\). Ningún valor de \(p_t\) viola (11).</td></tr>
+      <tr><td class="num">(12)</td><td>No cargar y descargar a la vez</td><td><span class="chip m-rep">Reparación</span></td><td>Paso R2: si ambas binarias valen 1, se apaga la de menor fracción.</td></tr>
+      <tr><td class="num">(13), \(A_t=1\)</td><td>Balance con red</td><td><span class="chip m-desp">Despeje</span></td><td>\(P_t^{EG}\) no es gen: se calcula del balance. La igualdad se cumple por construcción.</td></tr>
+      <tr><td class="num">(13), \(A_t=0\)</td><td>Balance en isla</td><td><span class="chip m-rep">Reparación</span> <span class="chip m-g">g₃ ≤ 0</span></td><td>Paso R4: la batería y \(x_t^{NC}\) se ajustan para cerrar el balance. Si físicamente no alcanza, el desbalance restante va a \(g_3\).</td></tr>
+      <tr><td class="num">(14a/b)</td><td>Límite de intercambio con la red</td><td><span class="chip m-g">g₂ ≤ 0</span></td><td>Depende de \(P_t^{EG}\), que se calcula al final. No se puede reparar sin cambiar el despacho de toda la hora, así que queda explícita.</td></tr>
+      <tr><td class="num">(15)</td><td>Presupuesto</td><td><span class="chip m-g">g₁ ≤ 0</span></td><td>Acopla las tres capacidades. Se podría reparar escalándolas, pero eso sesgaría la búsqueda hacia el borde del presupuesto; se deja explícita.</td></tr>
+      <tr><td class="num">(16)</td><td>Cotas de capacidad</td><td><span class="chip m-cod">Codificación</span></td><td>Son las cotas <code>xl</code>, <code>xu</code> del problema. SBX y la mutación polinomial nunca salen de ellas.</td></tr>
+      <tr><td class="num">\(x \in \{0,1\}\)</td><td>Dominio binario</td><td><span class="chip m-cod">Codificación</span> <span class="chip m-rep">Reparación</span></td><td>Los operadores binarios solo producen 0 o 1. Además, el paso R1 redondea por seguridad.</td></tr>
+    </tbody>
+  </table></div>
+  <p>Resultado: de 16 ecuaciones, al algoritmo solo le llegan <strong>tres</strong> restricciones \(g_j \le 0\). Las demás ya están garantizadas antes de evaluar.</p>
+
+  <h3>El cromosoma, posición por posición</h3>
+  <div class="chromo-wrap">
+    <div class="chromo" role="img" aria-label="Estructura del cromosoma">
+      <div class="c-cont" style="flex:1.2">Cap<sup>PV</sup> Cap<sup>WT</sup> Cap<sup>BSS</sup><small>3 continuas</small></div>
+      <div class="c-cont" style="flex:2">p<sub>t</sub><sup>ch</sup> ∈ [0,1]<small>T continuas</small></div>
+      <div class="c-cont" style="flex:2">p<sub>t</sub><sup>dis</sup> ∈ [0,1]<small>T continuas</small></div>
+      <div class="c-bin" style="flex:2">x<sub>t</sub><sup>ch</sup><small>T binarias</small></div>
+      <div class="c-bin" style="flex:2">x<sub>t</sub><sup>dis</sup><small>T binarias</small></div>
+      <div class="c-bin" style="flex:2">x<sub>t</sub><sup>NC</sup><small>T binarias</small></div>
+    </div>
+  </div>
+  <div class="table-wrap"><table>
+    <thead><tr><th>Bloque</th><th>Índices (Python)</th><th>Genes</th><th>Cotas del gen</th><th>Se decodifica como</th></tr></thead>
+    <tbody>
+      <tr><td>\(Cap^{PV}, Cap^{WT}, Cap^{BSS}\)</td><td class="num">0, 1, 2</td><td class="num">3</td><td class="num">[0, 300] [0, 100] [0, 500]</td><td>Directamente en kW, kW, kWh</td></tr>
+      <tr><td>\(p_t^{ch}\)</td><td class="num">3 … 3+T−1</td><td class="num">T</td><td class="num">[0, 1]</td><td>\(P_t^{BSS,ch} = p_t^{ch}\cdot 1.0\,Cap^{BSS}\cdot x_t^{ch}\)</td></tr>
+      <tr><td>\(p_t^{dis}\)</td><td class="num">3+T … 3+2T−1</td><td class="num">T</td><td class="num">[0, 1]</td><td>\(P_t^{BSS,dis} = p_t^{dis}\cdot 0.7\,Cap^{BSS}\cdot x_t^{dis}\)</td></tr>
+      <tr><td>\(x_t^{BSS,ch}\)</td><td class="num">3+2T … 3+3T−1</td><td class="num">T</td><td class="num">{0, 1}</td><td>Directamente</td></tr>
+      <tr><td>\(x_t^{BSS,dis}\)</td><td class="num">3+3T … 3+4T−1</td><td class="num">T</td><td class="num">{0, 1}</td><td>Directamente</td></tr>
+      <tr><td>\(x_t^{NC}\)</td><td class="num">3+4T … 3+5T−1</td><td class="num">T</td><td class="num">{0, 1}</td><td>Directamente</td></tr>
+    </tbody>
+  </table></div>
+  <p>Total: \(3 + 5T\) genes. Con 12 días representativos (\(T = 288\)) son 1 443; con el año completo (\(T = 8760\)), 43 803.</p>
+  <div class="note"><p><strong>Por qué codificar la potencia como fracción.</strong> Si el gen fuera \(P_t^{ch}\) en kW, su cota superior dependería de \(Cap^{BSS}\), que es otro gen. Las cotas de pymoo son fijas, así que (11) habría quedado como \(g(x) \le 0\), con \(2T\) restricciones adicionales. Con la fracción, la cota es siempre [0, 1] y (11) se cumple sola.</p></div>
+
+  <h3>Por qué \(P_t^{EG}\) no está en el cromosoma</h3>
+  <p>El balance (13) es una igualdad por hora. Si \(P_t^{EG}\) fuera un gen, el algoritmo tendría que acertar 8760 valores exactos al mismo tiempo, algo prácticamente imposible. Como (13) tiene una sola incógnita libre cuando hay red, se despeja:</p>
+  <div class="eq">\[ P_t^{EG} = P_t^{D,C} + P_t^{D,NC} x_t^{NC} + P_t^{BSS,ch} - P_t^{PV} - P_t^{WT} - P_t^{BSS,dis} \qquad (A_t = 1) \]</div>
+  <p>Ahora \(P_t^{EG}\) es un término calculado. Sigue influyendo en \(f_1\) a través de (4), y sigue sujeto a su límite (14), que ahora se verifica después de calcularlo. Cuando \(A_t = 0\), \(P_t^{EG} = 0\) y la igualdad pasa a la reparación R4.</p>
+
+  <h3>La reparación, paso a paso</h3>
+  <p>La reparación corre <strong>después de crear o mutar</strong> cada individuo y <strong>antes de evaluarlo</strong>. Recorre las horas en orden porque el SOC de cada hora depende de la anterior. Los genes corregidos se escriben de vuelta en el cromosoma (reparación lamarckiana), de modo que los hijos heredan la versión ya factible.</p>
+  <ol class="steps">
+    <li><strong>R1. Redondeo.</strong> \(x_t \leftarrow \operatorname{round}(x_t)\) para las tres binarias.</li>
+    <li><strong>R2. Exclusión carga/descarga, ec. (12).</strong> Si \(x_t^{ch} = x_t^{dis} = 1\): cuando \(p_t^{ch} \ge p_t^{dis}\) se hace \(x_t^{dis} = 0\); en caso contrario, \(x_t^{ch} = 0\).</li>
+    <li><strong>R3. Límites del SOC, ec. (10).</strong> Con el SOC al inicio de la hora, \(E_{t-1}\), se calcula cuánto cabe y cuánto hay disponible:
+      <div class="eq">\[ \overline{P}_t^{ch} = \min\!\Big(1.0\,Cap^{BSS},\ \frac{Cap^{BSS} - E_{t-1}}{\Delta t\,\eta^{PE}}\Big), \qquad \overline{P}_t^{dis} = \min\!\Big(0.7\,Cap^{BSS},\ \frac{(E_{t-1} - 0.2\,Cap^{BSS})\,\eta^{PE}}{\Delta t}\Big) \]</div>
+      y se recorta: \(P_t^{ch} \leftarrow \min(P_t^{ch}, \overline{P}_t^{ch})\), \(P_t^{dis} \leftarrow \min(P_t^{dis}, \overline{P}_t^{dis})\).</li>
+    <li><strong>R4. Balance en isla, ec. (13) con \(A_t = 0\).</strong> Se calcula el residuo sin batería, \(R_t = P_t^{D,C} + P_t^{D,NC}x_t^{NC} - P_t^{PV} - P_t^{WT}\) (positivo = déficit, negativo = excedente).
+      <ul>
+        <li>Si el déficit supera \(\overline{P}_t^{dis}\) y la carga no crítica está conectada, se hace \(x_t^{NC} = 0\).</li>
+        <li>Si el excedente supera \(\overline{P}_t^{ch}\) y la carga no crítica está desconectada, se hace \(x_t^{NC} = 1\).</li>
+        <li>Se recalcula \(R_t\) y la batería toma el papel de la red: \(P_t^{dis} = \min(\max(R_t,0),\ \overline{P}_t^{dis})\), \(P_t^{ch} = \min(\max(-R_t,0),\ \overline{P}_t^{ch})\). Las binarias \(x_t^{ch}, x_t^{dis}\) se ajustan a esos valores.</li>
+        <li>Lo que la batería no alcance a cubrir queda como desbalance y se mide en \(g_3\).</li>
+      </ul></li>
+    <li><strong>R5. Escritura y avance.</strong> Se guardan las fracciones \(p_t = P_t / (\text{C-rate}\cdot Cap^{BSS})\) en el cromosoma y se avanza el SOC con (9): \(E_t = E_{t-1} + P_t^{ch}\Delta t\,\eta^{PE} - P_t^{dis}\Delta t/\eta^{PE}\).</li>
+  </ol>
+  <p>Al inicio del horizonte (y al inicio de cada día representativo) \(E = 0.5\,Cap^{BSS}\).</p>
+  <div class="note warn"><p><strong>R4 cambia decisiones del algoritmo.</strong> En las horas de falla, el despacho de la batería y de la carga no crítica lo fija la reparación, no la búsqueda. Es una decisión de implementación: sin R4, en las pruebas ninguna solución fue factible.</p></div>
+
+  <h3>Las tres restricciones que recibe NSGA-II</h3>
+  <p>Todas se expresan como \(g_j \le 0\) y se <strong>normalizan</strong> a fracciones adimensionales. Sin normalizar, \(g_1\) estaría en COP (del orden de \(10^8\)) y \(g_2\) en kWh, y la suma de violaciones la dominaría siempre el presupuesto.</p>
+  <div class="eq"><span class="tag">g₁</span>\[ g_1 = \frac{C_{inv} - Presupuesto}{Presupuesto} \le 0 \]</div>
+  <div class="eq"><span class="tag">g₂</span>\[ g_2 = \frac{\Delta t}{E_{dem}} \sum_t w_t\, v_t^{EG} \le 0, \qquad v_t^{EG} = \begin{cases} \max\big(0,\ -P_t^{EG}\big) & \text{sin venta (14a)} \\[3pt] \max\big(0,\ |P_t^{EG}| - \overline{P}^{EG}\big) & \text{con venta (14b)} \end{cases} \]</div>
+  <div class="eq"><span class="tag">g₃</span>\[ g_3 = \frac{\Delta t}{E_{dem}} \sum_{t:\,A_t = 0} w_t\, \big|R_t - P_t^{BSS,dis} + P_t^{BSS,ch}\big| \le 0 \]</div>
+  <p>\(E_{dem} = \Delta t \sum_t w_t\,(P_t^{D,C} + P_t^{D,NC})\) es la energía anual demandada y \(w_t\) el número de días que representa cada hora (1 en modo anual). \(g_2\) y \(g_3\) agregan miles de horas en un solo número: son la energía anual que viola la restricción, como fracción de la demanda. Por ser sumas de términos no negativos, \(g_2\) y \(g_3\) valen 0 exactamente cuando todas las horas cumplen. En \(g_3\) se ignoran desbalances menores a \(10^{-6}\) kW (redondeo numérico).</p>
+  <pre class="code"># microrred/modelo.py · Microrred._evaluate()
+out["F"] = [f1, -f2]
+out["G"] = [(C_inv - presupuesto) / presupuesto,          # g1
+            sum(w * viol_red) * dt / E_dem,                # g2
+            sum(w * desbalance_isla) * dt / E_dem]         # g3</pre>
+
+  <h3>Evaluación completa de un individuo</h3>
+  <p>El orden importa: cada paso usa resultados del anterior.</p>
+<pre class="code">entrada: cromosoma x (ya reparado)
+
+1. Decodificar
+     Cap_PV, Cap_WT, Cap_BSS = x[0], x[1], x[2]
+     P_ch[t]  = p_ch[t]  * 1.0 * Cap_BSS * x_ch[t]
+     P_dis[t] = p_dis[t] * 0.7 * Cap_BSS * x_dis[t]
+2. Generación renovable          P_PV[t] = Cap_PV * k_PV[t]     P_WT[t] = Cap_WT * k_WT[t]
+3. Balance → red                 R[t] = D_C[t] + D_NC[t]*x_NC[t] + P_ch[t] - P_PV[t] - P_WT[t] - P_dis[t]
+                                 P_EG[t] = R[t] si A[t]=1;  0 si A[t]=0
+4. Costos                        C_inv = Cap_PV*C_PV + Cap_WT*C_WT + Cap_BSS*C_BSS
+                                 C_t   = (P_EG*C_EG + P_PV*Com_PV + P_WT*Com_WT
+                                          + P_ch*Com_ch + P_dis*Com_dis + D_NC*(1-x_NC)*C_ENS) * dt
+                                 C_om  = Σ_t  w[t] * C_t / (1+i_h)^t
+5. Objetivos                     F = [C_inv + C_om,  -(Cap_PV + Cap_WT)]
+6. Restricciones                 G = [g1, g2, g3]
+
+salida: F (2 valores), G (3 valores)</pre>
+  <p>En el código, este cálculo se hace para toda la población a la vez con matrices de numpy (una fila por individuo, una columna por hora). Por eso evaluar 100 individuos de 8760 horas toma una fracción de segundo. La reparación sí necesita un ciclo sobre las horas, por la dependencia del SOC.</p>
+</section>
+
+<section id="algoritmo">
+  <h2>NSGA-II paso a paso</h2>
+
+  <h3>Cómo compara dos soluciones</h3>
+  <p>Para cada individuo se calcula su violación total, que es la suma de las partes positivas de \(G\):</p>
+  <div class="eq">\[ CV(\vec{x}) = \sum_{j=1}^{3} \max\big(0,\ g_j(\vec{x})\big), \qquad \vec{x} \text{ es factible} \iff CV(\vec{x}) = 0 \]</div>
+  <p>NSGA-II usa la <strong>regla de factibilidad de Deb</strong> para decidir cuál de dos soluciones \(a\) y \(b\) es mejor:</p>
+  <div class="table-wrap"><table>
+    <thead><tr><th>Caso</th><th>Gana</th></tr></thead>
+    <tbody>
+      <tr><td>Ambas factibles</td><td>La que domina en el sentido de Pareto: \(a\) domina a \(b\) si no es peor en ningún objetivo y es estrictamente mejor en al menos uno. Si ninguna domina, empatan y decide la distancia de hacinamiento.</td></tr>
+      <tr><td>Una factible y otra no</td><td>La factible, sin importar los objetivos.</td></tr>
+      <tr><td>Ambas infactibles</td><td>La de menor \(CV\), sin importar los objetivos.</td></tr>
+    </tbody>
+  </table></div>
+  <div class="note"><p><strong>Consecuencia.</strong> Mientras toda la población sea infactible, NSGA-II ignora \(f_1\) y \(f_2\) y solo minimiza \(CV\). Fue lo que pasó en el año completo sin venta: 6 000 generaciones reduciendo \(CV\) sin llegar a cero, y por eso el HV se quedó en 0. La reparación existe justamente para acortar esa fase.</p></div>
+
+  <h3>El ciclo completo</h3>
+<pre class="code">1. INICIALIZAR (N = 100 individuos)
+     Cap      ~ Uniforme(0, cota)          p_ch, p_dis ~ Uniforme(0, 1)
+     x_ch, x_dis ~ Bernoulli(0.5)          x_NC ~ Bernoulli(0.9)
+     reparar  →  evaluar F, G
+     ordenar por frentes no dominados (con la regla de Deb) y calcular hacinamiento
+
+2. REPETIR por generación g = 1, 2, …
+   a. Selección:  torneo binario. Gana el de mejor frente; si empatan, el de mayor hacinamiento
+   b. Cruce:      con probabilidad 0.9 por pareja.  SBX en continuos, uniforme en binarios
+   c. Mutación:   polinomial en continuos, inversión de bit en binarios
+   d. Reparar los N hijos            ← R1 a R5
+   e. Evaluar los N hijos            ← F, G
+   f. Supervivencia (elitismo): unir padres + hijos (2N), ordenar por frentes,
+      llenar N cupos frente por frente y desempatar el último frente por hacinamiento
+   g. Cada 10 generaciones: guardar el frente factible (frente 1 con CV = 0)
+   h. Parar al llegar a G = gen_max
+   i. Análisis posterior: normalizar las capturas con el ideal y el nadir del frente final,
+      calcular HV y verificar el aplanamiento en las últimas 300 generaciones
+
+3. RESULTADO: individuos de la población final con frente = 1 y CV = 0</pre>
+
+  <h3>Operadores: distintos para cada tipo de gen</h3>
+  <p>El cromosoma mezcla genes continuos y binarios. SBX sobre un binario produciría valores como 0.37, que no tienen sentido; por eso cada bloque usa su propio operador.</p>
+  <div class="table-wrap"><table>
+    <thead><tr><th>Genes</th><th>Cruce</th><th>Mutación</th></tr></thead>
+    <tbody>
+      <tr><td>Capacidades (3)</td><td>SBX, \(\eta_c = 15\), \(p_c = 0.9\) por pareja</td><td>Polinomial, \(\eta_m = 20\), probabilidad por gen 1/3</td></tr>
+      <tr><td>Fracciones de potencia (2T)</td><td>SBX, \(\eta_c = 15\)</td><td>Polinomial, \(\eta_m = 20\), probabilidad por gen \(1/(2T)\)</td></tr>
+      <tr><td>Binarias (3T)</td><td>Uniforme: cada gen se toma de uno u otro padre con probabilidad 0.5</td><td>Inversión de bit, probabilidad por gen \(1/(3T)\)</td></tr>
+    </tbody>
+  </table></div>
+  <p>\(\eta_c\) y \(\eta_m\) controlan qué tan parecidos a los padres salen los hijos: valores altos producen cambios pequeños. Las capacidades tienen su propia probabilidad de mutación porque con la regla habitual \(1/n\) cada una mutaría con probabilidad \(1/579\), y en las pruebas la población se estancaba en un solo tamaño de sistema.</p>
+
+  <h3>Número de generaciones y análisis del hipervolumen</h3>
+  <p>El algoritmo corre un número fijo de generaciones, \(G\) (<code>gen_max</code>), que es lo que se sintoniza. Durante la corrida se guarda el frente factible cada 10 generaciones. Al terminar se hace el análisis:</p>
+  <ol class="steps">
+    <li><strong>Límites fijos.</strong> Se toman el punto ideal y el nadir del <em>frente final</em> y se usan para normalizar todas las capturas, de modo que todas quedan en la misma escala: \(\tilde f_1 = (f_1 - f_1^{ideal})/(f_1^{nadir} - f_1^{ideal})\) y \(\tilde f_2 = (f_2^{ideal} - f_2)/(f_2^{ideal} - f_2^{nadir})\). En ambos ejes, 0 es lo mejor y 1 lo peor.</li>
+    <li><strong>HV normalizado.</strong> HV con punto de referencia \(r = (1.1,\ 1.1)\), dividido por el área máxima \(1.1 \times 1.1 = 1.21\). Solo vale 1 si una misma solución es la mejor en los dos objetivos.</li>
+    <li><strong>Incrementos.</strong> Para cada captura se reportan \(\Delta HV\) y \(\Delta HV\,\%\) respecto a la anterior.</li>
+    <li><strong>Aplanamiento.</strong> El HV se considera aplanado si su crecimiento <em>acumulado</em> en las últimas 300 generaciones es de 1 % o menos:
+      <div class="eq">\[ \frac{HV(G) - HV(G-300)}{HV(G-300)} \le 1\,\% \]</div></li>
+  </ol>
+  <div class="note"><p><strong>Por qué el HV final no llega a 1.</strong> En este problema los objetivos están en conflicto: más capacidad renovable siempre cuesta más. El frente final es una curva, no un punto, y su HV normalizado depende de su forma (aquí, entre 0.6 y 0.8), aunque el algoritmo haya convergido. Por eso no se usa un umbral absoluto de HV; lo que se demuestra es que el HV dejó de crecer.</p>
+  <p><strong>Por qué el criterio es acumulado.</strong> Exigir que cada incremento entre capturas de 10 generaciones sea menor a 1 % se cumple demasiado pronto: en las pruebas ya pasaba hacia la generación 700–900, y el HV seguía subiendo 8–10 %.</p></div>
+  <p>Archivos de salida: <code>experimento_generaciones.csv</code> (una fila por captura), <code>analisis_aplanamiento_hv.csv</code> (resultado del criterio) y <code>hv.png</code>.</p>
+
+  <h3>Días representativos en el código</h3>
+  <ul>
+    <li>Cada hora \(t\) del horizonte reducido guarda su <strong>hora real del año</strong> (para el descuento) y su <strong>peso</strong> \(w_t\) = días del mes.</li>
+    <li>\(C_{om} = \sum_t w_t\, C_t^{om}/(1+i_h)^{t_{año}}\): cada día típico cuenta como todos los días de su mes.</li>
+    <li>El SOC se reinicia a \(0.5\,Cap^{BSS}\) al comienzo de cada día típico. En modo anual, solo en \(t = 0\).</li>
+    <li>\(g_2\), \(g_3\) y \(E_{dem}\) también se ponderan con \(w_t\).</li>
+  </ul>
+
+  <h3>Dónde está cada cosa</h3>
+  <div class="table-wrap"><table>
+    <thead><tr><th>Archivo · función</th><th>Qué hace</th></tr></thead>
+    <tbody>
+      <tr><td><code>entradas/*.csv</code></td><td>Todos los datos de entrada (clima, perfiles y parámetros)</td></tr>
+      <tr><td><code>datos.py · construir_serie()</code></td><td>Precalcula \(\eta_t\), demanda, \(A_t\), días representativos, pesos y descuento</td></tr>
+      <tr><td><code>modelo.py · Indices</code></td><td>Posición de cada bloque en el cromosoma</td></tr>
+      <tr><td><code>modelo.py · Microrred.simular()</code></td><td>Decodifica y calcula todos los términos del modelo</td></tr>
+      <tr><td><code>modelo.py · Microrred._evaluate()</code></td><td>Entrega \(F\) y \(G\) a pymoo</td></tr>
+      <tr><td><code>modelo.py · ReparacionBSS</code></td><td>Pasos R1 a R5</td></tr>
+      <tr><td><code>modelo.py · Muestreo, CruceMixto, MutacionMixta</code></td><td>Población inicial y operadores por tipo de gen</td></tr>
+      <tr><td><code>optimizar.py · optimizar()</code></td><td>Ciclo de generaciones y capturas del frente</td></tr>
+      <tr><td><code>analisis_hv.py · analizar()</code></td><td>Normalización, HV por captura y aplanamiento</td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+<section id="datos">
+  <h2>Datos y parámetros</h2>
+  <p>Todo lo que es entrada está en la carpeta <code>entradas/</code> y se modifica sin tocar el código:</p>
+  <div class="table-wrap"><table>
+    <thead><tr><th>Archivo</th><th>Contenido</th><th>Formato</th></tr></thead>
+    <tbody>
+      <tr><td><code>clima.csv</code></td><td>Irradiancia, temperatura y viento horarios</td><td>CSV de NASA POWER tal como se descarga, con <code>ALLSKY_SFC_SW_DWN</code>, <code>T2M</code> y <code>WS50M</code>. Si el año es bisiesto, se elimina el 29 de febrero.</td></tr>
+      <tr><td><code>perfiles.csv</code></td><td>Demanda crítica, demanda no crítica e indisponibilidad de la red</td><td>8760 filas: <code>MO, DY, HR, D_C_kW, D_NC_kW, A</code>. \(A = 1\) red disponible, \(A = 0\) falla.</td></tr>
+      <tr><td><code>parametros.csv</code></td><td>Todos los escalares: costos, cotas, eficiencias, BSS, red, NSGA-II y análisis de HV</td><td><code>grupo, parametro, valor, unidad, descripcion</code></td></tr>
+    </tbody>
+  </table></div>
+  <p>Para descargar otro clima: <code>https://power.larc.nasa.gov/api/temporal/hourly/point?parameters=ALLSKY_SFC_SW_DWN,T2M,WS50M&amp;community=RE&amp;longitude=LON&amp;latitude=LAT&amp;start=AAAA0101&amp;end=AAAA1231&amp;format=CSV&amp;time-standard=LST</code></p>
+  <p>En modo representativo, la falla de cada mes se traslada al día representativo de ese mes, para que no se pierda al reducir el horizonte.</p>
+  <h3>Series climáticas</h3>
+  <p>NASA POWER, comunidad RE, punto (4.711, −74.072), año 2023, hora local: <code>ALLSKY_SFC_SW_DWN</code>, <code>T2M</code> y <code>WS50M</code>. La irradiancia da 1713 kWh/m²·año (4.7 kWh/m²·día). La temperatura media es 18.9 °C, más alta que la de Bogotá porque la celda del modelo incluye zonas más bajas. El viento medio es 2.7 m/s y el máximo 8 m/s, así que la turbina nunca alcanza la velocidad nominal.</p>
+  <h3>Perfiles propuestos</h3>
+  <ul>
+    <li><strong>Demanda crítica:</strong> 20 kW de base y 30 kW entre 7:00 y 18:00.</li>
+    <li><strong>Demanda no crítica:</strong> 5 kW de noche, 35 kW de 8:00 a 17:00 en días hábiles (20 kW en las horas de rampa), 10 kW de día en fin de semana. El pico total es 65 kW.</li>
+    <li><strong>Fallas de red (archivo de ejemplo):</strong> una por mes, de 2 a 6 h (semilla 2026): 49 h al año. Seis de las doce ocurren total o parcialmente de noche, lo que obliga a tener batería cargada antes de la falla.</li>
+    <li><strong>Días representativos:</strong> para cada mes, el día hábil cuyo perfil horario de G, T y v está más cerca del perfil medio del mes; cada uno pondera por los días del mes y arranca en \(E_0 = 0.5\,Cap^{BSS}\).</li>
+  </ul>
+  <h3>Valores de entrada</h3>
+  <div class="table-wrap"><table>
+    <thead><tr><th>Parámetro</th><th>Valor</th><th>Parámetro</th><th>Valor</th></tr></thead>
+    <tbody>
+      <tr><td>\(C^{PV}\)</td><td class="num">3 800 000 COP/kW</td><td>\(G_{STC}\)</td><td class="num">1000 W/m²</td></tr>
+      <tr><td>\(C^{WT}\)</td><td class="num">9 000 000 COP/kW</td><td>\(\gamma\)</td><td class="num">−0.40 %/°C</td></tr>
+      <tr><td>\(C^{BSS}\)</td><td class="num">2 500 000 COP/kWh</td><td>\(NOCT\)</td><td class="num">45 °C</td></tr>
+      <tr><td>\(C^{EG}\) (compra = venta)</td><td class="num">900 COP/kWh</td><td>\(\eta^{PE,PV}\)</td><td class="num">0.96</td></tr>
+      <tr><td>\(C_{om}^{PV}\) / \(C_{om}^{WT}\)</td><td class="num">20 / 40 COP/kWh</td><td>\(v_{ci}\) / \(v_r\) / \(v_{co}\)</td><td class="num">2.5 / 11 / 25 m/s</td></tr>
+      <tr><td>\(C_{om}^{BSS,ch} = C_{om}^{BSS,dis}\)</td><td class="num">30 COP/kWh</td><td>\(\eta^{PE,WT}\)</td><td class="num">0.95</td></tr>
+      <tr><td>\(C^{ENS}\)</td><td class="num">3 000 COP/kWh</td><td>\(\eta^{PE}\) (BSS)</td><td class="num">0.95</td></tr>
+      <tr><td>\(i_a\)</td><td class="num">12 %</td><td>\(SOC_{min}\) / \(SOC_0\)</td><td class="num">0.2 / 0.5</td></tr>
+      <tr><td>\(Presupuesto\)</td><td class="num">800 000 000 COP</td><td>Límite de carga / descarga</td><td class="num">1.0C / 0.7C</td></tr>
+      <tr><td>\(\overline{P}^{EG}\)</td><td class="num">100 kW</td><td>Cotas PV / WT / BSS</td><td class="num">300 kW / 100 kW / 500 kWh</td></tr>
+      <tr><td>Población</td><td class="num">100</td><td>Prob. inicial \(x^{NC} = 1\)</td><td class="num">0.9</td></tr>
+    </tbody>
+  </table></div>
+  <p>Instalar todo al máximo costaría 3 290 M COP, así que el presupuesto restringe y da forma a la frontera.</p>
+</section>
+
+<section id="resultados">
+  <h2>Resultados de referencia</h2>
+  <p>Versión de 12 días representativos, población 100, semilla 1, 2 000 generaciones, archivos de entrada por defecto. Sirven para verificar que la réplica funciona.</p>
+  <div class="charts">
+    <div class="card" id="card-pareto">
+      <h4>Frente de Pareto</h4>
+      <p class="sub">Costo total f₁ frente a capacidad renovable f₂</p>
+      <div class="lg"><span><i style="background:var(--s1)"></i>Con venta</span><span><i style="background:var(--s2)"></i>Sin venta</span></div>
+      <svg class="chart" id="ch-pareto" viewBox="0 0 520 330" role="img" aria-label="Frente de Pareto de los dos escenarios"></svg>
+    </div>
+    <div class="card" id="card-hv">
+      <h4>HV normalizado por generación</h4>
+      <p class="sub">Normalizado con el frente final, HV / 1.21. Franja: ventana de aplanamiento</p>
+      <div class="lg"><span><i style="background:var(--s1)"></i>Con venta</span><span><i style="background:var(--s2)"></i>Sin venta</span></div>
+      <svg class="chart" id="ch-hv" viewBox="0 0 360 330" role="img" aria-label="Evolución del hipervolumen"></svg>
+    </div>
+  </div>
+  <div class="kpis" id="kpis"></div>
+  <details>
+    <summary>Ver extremos de cada frente en tabla</summary>
+    <div class="table-wrap" style="margin-top:10px"><table id="tabla-res">
+      <thead><tr><th>Escenario</th><th>Extremo</th><th>PV [kW]</th><th>WT [kW]</th><th>BSS [kWh]</th><th>f₁ [M COP]</th><th>f₂ [kW]</th></tr></thead>
+      <tbody></tbody>
+    </table></div>
+  </details>
+  <p>La eólica casi no aparece: con el recurso de Bogotá a 50 m cada kW de WT produce poco y cuesta más del doble que uno de PV. La batería nunca baja de unos 130 kWh porque las fallas nocturnas de hasta 6 h exigen cubrir 20 kW críticos con energía almacenada.</p>
+  <p><strong>Año completo (43 803 genes, unos 0.45 s por generación).</strong> En una corrida previa con venta, la primera solución factible apareció cerca de la generación 1 550; el frente obtenido tenía 100 soluciones entre 118 y 123 kW de PV y unos 133 kWh de batería. Sin venta, tras 6 000 generaciones (45 min) no apareció ninguna solución factible: la violación bajó de 1.2·10⁻³ a 4.2·10⁻⁴. En 8 760 horas, cualquier hora de excedente que el despacho aleatorio no absorba hace infactible al individuo. Este contraste es el punto de partida del paso 3 de la tarea.</p>
+</section>
+
+<section id="consideraciones">
+  <h2>Consideraciones del modelo</h2>
+  <div class="note warn"><p><strong>Sin vertimiento.</strong> En el escenario sin venta, cualquier hora con excedente que no quepa en la batería ni en la carga no crítica vuelve infactible la solución. Por eso la capacidad renovable queda acotada por la hora de mayor excedente, además del presupuesto. Lo mismo pasa en las horas de falla.</p></div>
+  <div class="note warn"><p><strong>Asimetría entre escenarios.</strong> Tal como está escrito, el escenario sin venta (14a) no limita la compra, mientras que el escenario con venta (14b) limita compra y venta a \(\overline{P}^{EG}\). Parte de la diferencia entre los dos frentes viene de ahí, no solo de la posibilidad de vender.</p></div>
+  <ul>
+    <li>Las variables operativas son aleatorias al inicio, así que el despacho que encuentra NSGA-II es mejorable: la batería puede ciclar sin necesidad y eso sube \(f_1\). El frente obtenido es una aproximación.</li>
+    <li>El SOC final queda libre. El modelo puede vaciar la batería al final del horizonte; en 8760 h el efecto es pequeño, pero en cada día representativo pesa más.</li>
+    <li>La temperatura de NASA POWER sobreestima la de Bogotá (celda de unos 50 × 70 km), lo que penaliza un poco la eficiencia PV.</li>
+    <li>La inversión no se anualiza: se compara la inversión total contra un año de operación, como se definió.</li>
+  </ul>
+</section>
+
+<section id="tarea">
+  <h2>Tarea</h2>
+  <ol class="steps">
+    <li><strong>Replicar con otros datos.</strong> Descargar de NASA POWER el clima de otra ubicación (año no bisiesto) y reemplazar <code>entradas/clima.csv</code>. Modificar también <code>perfiles.csv</code> (demanda crítica, no crítica e indisponibilidad) y los parámetros de <code>parametros.csv</code> que se indiquen (por ejemplo, \(\overline{P}^{EG}\), costos o presupuesto). Obtener los frentes de Pareto de los dos escenarios y verificar en el despacho de la solución rodilla que el balance, el SOC y la operación en isla son coherentes.</li>
+    <li><strong>Sintonizar el número de generaciones.</strong> Para poblaciones de 50, 100 y 200 individuos, encontrar el menor \(G\) con el que el HV se aplana: crecimiento acumulado de 1 % o menos en las últimas 300 generaciones. Los demás parámetros de NSGA-II quedan fijos. Reportar la curva de HV, el \(G\) encontrado y el número de evaluaciones (población × \(G\)), y comparar las tres poblaciones.</li>
+    <li><strong>Escalar.</strong> Con sus datos de entrada y la mejor configuración, correr el año completo (<code>modo = anual</code>) y discutir qué pasa con 43 803 genes.</li>
+  </ol>
+</section>
+
+<section id="codigo">
+  <h2>Código</h2>
+  <p>Python 3 con <code>numpy</code>, <code>pandas</code>, <code>matplotlib</code> y <code>pymoo 0.6.2</code>.</p>
+<pre class="code">entradas/clima.csv          series horarias de NASA POWER (8760 h)
+entradas/perfiles.csv       demanda crítica, no crítica y disponibilidad de la red
+entradas/parametros.csv     todos los parámetros escalares
+microrred/parametros.py     lee parametros.csv
+microrred/datos.py          eficiencias, perfiles, días representativos
+microrred/modelo.py         problema, reparación y operadores mixtos
+microrred/analisis_hv.py    HV por generación y criterio de aplanamiento
+optimizar.py                ciclo NSGA-II, capturas y gráficas
+
+pip install -r requirements.txt
+python optimizar.py                              # días representativos, con venta
+python optimizar.py --venta no                   # sin venta
+python optimizar.py --modo anual --gen_max 6000  # año completo
+python optimizar.py --pob 200 --gen_max 3000           # sintonización</pre>
+  <p>Cada corrida guarda en <code>resultados/&lt;modo&gt;_&lt;con|sin&gt;_venta/</code> el frente de Pareto, el análisis de HV, el despacho horario de la solución rodilla y un resumen. Los argumentos de la línea de comandos reemplazan los valores de <code>parametros.csv</code> solo para esa corrida.</p>
+</section>
+
+<footer>Datos climáticos: NASA POWER (power.larc.nasa.gov), Bogotá 2023. Costos y perfiles de demanda: valores típicos propuestos para la clase, no medidos.</footer>
+</main>
+</div>
+
+<script>
+const RES = {"representativo_con_venta": {"resumen": {"modo": "representativo", "venta": true, "pob": 100, "semilla": 1, "generaciones": 2000, "evaluaciones": 200100, "tiempo_s": 47.8, "soluciones_pareto": 100, "hv_norm_01_final": 0.6029969725399362, "ventana": "1700-2000", "hv_crec": 0.011346348758871748, "max_delta_hv_percent_ventana": 0.25227373771952716, "hv_aplanado": false}, "frente": [[104.78, 0.0, 132.32, 926133031.77, 104.78], [104.78, 0.0, 132.32, 926247296.44, 104.78], [104.97, 0.0, 132.32, 926651773.77, 104.97], [105.14, 0.0, 132.32, 927073586.98, 105.14], [105.3, 0.0, 132.3, 927996066.69, 105.3], [105.45, 0.0, 132.31, 928664590.77, 105.45], [105.45, 0.02, 132.31, 928972899.99, 105.46], [105.45, 0.05, 132.31, 930098746.4, 105.5], [105.47, 0.14, 132.31, 930717126.62, 105.61], [106.52, 0.0, 132.32, 931038688.39, 106.52], [106.61, 0.01, 132.31, 931869960.64, 106.62], [108.38, 0.0, 131.67, 933849513.59, 108.38], [108.38, 0.0, 131.67, 933849513.59, 108.38], [108.68, 0.0, 131.67, 935002819.08, 108.68], [108.84, 0.0, 131.61, 935476791.75, 108.85], [109.01, 0.0, 131.67, 935954864.82, 109.01], [109.26, 0.0, 131.67, 936001029.35, 109.26], [109.46, 0.0, 131.67, 936643505.72, 109.46], [109.54, 0.0, 131.67, 936883297.35, 109.54], [109.77, 0.0, 131.67, 937444523.34, 109.77], [109.92, 0.0, 131.67, 938039811.06, 109.92], [110.17, 0.0, 131.67, 938284608.97, 110.17], [110.26, 0.0, 131.67, 938961081.98, 110.26], [110.53, 0.0, 131.67, 939357126.95, 110.53], [110.53, 0.0, 131.67, 939457816.04, 110.53], [110.75, 0.0, 131.67, 940067721.67, 110.75], [110.75, 0.0, 131.67, 940067810.79, 110.75], [110.96, 0.0, 131.67, 940666908.83, 110.96], [111.25, 0.0, 131.67, 941147723.87, 111.25], [111.45, 0.0, 131.67, 941844977.35, 111.45], [111.63, 0.0, 131.67, 942209477.61, 111.63], [111.66, 0.0, 131.67, 942589222.64, 111.66], [111.91, 0.0, 131.67, 942881310.5, 111.91], [111.93, 0.0, 131.67, 943210730.86, 111.93], [112.38, 0.0, 131.67, 944082814.82, 112.38], [112.38, 0.0, 131.67, 944451383.71, 112.39], [112.66, 0.0, 131.67, 944872473.18, 112.67], [112.71, 0.0, 131.67, 945418526.49, 112.71], [112.91, 0.0, 131.67, 945716383.51, 112.91], [113.18, 0.0, 131.67, 946630946.16, 113.18], [113.18, 0.0, 131.67, 946630946.16, 113.18], [113.33, 0.0, 131.67, 947391669.44, 113.33], [113.44, 0.0, 131.67, 947962471.52, 113.44], [113.73, 0.0, 131.67, 947974187.29, 113.73], [114.04, 0.0, 131.67, 948950500.84, 114.04], [114.38, 0.0, 131.67, 949484637.7, 114.38], [114.58, 0.0, 131.67, 949678233.47, 114.58], [114.78, 0.0, 131.67, 950630921.8, 114.78], [115.21, 0.0, 131.67, 950961552.27, 115.21], [115.21, 0.0, 131.67, 951003764.76, 115.21], [115.54, 0.0, 131.67, 951994782.74, 115.54], [115.54, 0.0, 131.67, 951994782.74, 115.54], [115.75, 0.0, 131.67, 952675459.26, 115.75], [116.7, 0.0, 131.67, 953106009.15, 116.7], [116.84, 0.0, 131.67, 953864193.36, 116.84], [117.03, 0.0, 131.67, 954167331.32, 117.03], [117.22, 0.0, 131.67, 954513157.4, 117.22], [117.37, 0.0, 131.61, 954700083.69, 117.37], [117.47, 0.0, 131.61, 955058658.92, 117.48], [117.6, 0.0, 131.61, 955666881.28, 117.6], [117.97, 0.0, 131.67, 956380281.31, 117.97], [118.2, 0.0, 131.61, 956878910.4, 118.2], [118.41, 0.0, 131.67, 957516246.96, 118.41], [118.46, 0.0, 131.61, 957640597.03, 118.46], [118.63, 0.0, 131.67, 958101453.4, 118.63], [118.81, 0.0, 131.61, 958718447.99, 118.81], [119.05, 0.0, 131.67, 959222122.4, 119.05], [119.06, 0.0, 131.67, 959291919.69, 119.06], [119.29, 0.0, 131.67, 959909856.1, 119.29], [119.54, 0.0, 131.61, 960324746.65, 119.54], [119.54, 0.0, 131.61, 960448726.01, 119.54], [119.76, 0.0, 131.61, 960904290.09, 119.76], [119.81, 0.0, 131.67, 961116567.55, 119.81], [120.02, 0.0, 131.61, 961525767.66, 120.02], [120.25, 0.0, 131.61, 962151538.96, 120.25], [120.39, 0.0, 131.61, 962749566.57, 120.39], [120.73, 0.0, 131.6, 963584424.69, 120.73], [120.73, 0.0, 131.6, 963584424.69, 120.73], [120.92, 0.0, 131.67, 964324452.31, 120.92], [121.24, 0.0, 131.67, 964633898.12, 121.24], [121.24, 0.0, 131.67, 964633898.12, 121.24], [121.51, 0.0, 131.67, 965424585.88, 121.51], [121.65, 0.0, 131.67, 965982176.02, 121.65], [122.0, 0.0, 131.61, 966815794.17, 122.0], [122.0, 0.0, 131.61, 967326360.35, 122.0], [122.08, 0.04, 131.67, 967704546.49, 122.12], [122.15, 0.0, 131.67, 968566191.05, 122.15], [122.25, 0.01, 131.67, 968742846.83, 122.26], [122.72, 0.0, 131.67, 969621726.28, 122.72], [122.72, 0.0, 131.67, 969621726.28, 122.72], [122.85, 0.0, 131.67, 970641197.13, 122.85], [123.13, 0.0, 131.67, 970910122.91, 123.13], [123.42, 0.0, 131.67, 971877445.44, 123.42], [123.52, 0.0, 131.67, 971955114.15, 123.52], [123.73, 0.0, 131.67, 972331898.52, 123.73], [123.74, 0.0, 131.67, 972539692.17, 123.74], [123.94, 0.0, 131.61, 973066180.03, 123.94], [123.94, 0.0, 131.61, 974068042.04, 123.94], [123.94, 0.0, 131.61, 974319747.48, 123.94], [123.94, 0.0, 131.61, 974319747.48, 123.94]], "hv": [[10.0, 0.0], [20.0, 0.0], [30.0, 0.0], [40.0, 0.0], [50.0, 0.0], [60.0, 0.0], [70.0, 0.0], [80.0, 0.0], [90.0, 0.0], [100.0, 0.0], [110.0, 8e-05], [120.0, 0.00672], [130.0, 0.00868], [140.0, 0.00992], [150.0, 0.01834], [160.0, 0.02503], [170.0, 0.02564], [180.0, 0.02891], [190.0, 0.04924], [200.0, 0.06542], [210.0, 0.08066], [220.0, 0.08721], [230.0, 0.10465], [240.0, 0.11745], [250.0, 0.12674], [260.0, 0.15583], [270.0, 0.16696], [280.0, 0.17538], [290.0, 0.18931], [300.0, 0.20762], [310.0, 0.22705], [320.0, 0.24556], [330.0, 0.25187], [340.0, 0.26602], [350.0, 0.27937], [360.0, 0.29332], [370.0, 0.30346], [380.0, 0.31047], [390.0, 0.31796], [400.0, 0.32316], [410.0, 0.3258], [420.0, 0.33365], [430.0, 0.33694], [440.0, 0.34095], [450.0, 0.34735], [460.0, 0.35122], [470.0, 0.35608], [480.0, 0.36048], [490.0, 0.3779], [500.0, 0.39318], [510.0, 0.40471], [520.0, 0.41148], [530.0, 0.4173], [540.0, 0.42217], [550.0, 0.42825], [560.0, 0.43112], [570.0, 0.43708], [580.0, 0.44097], [590.0, 0.4429], [600.0, 0.44498], [610.0, 0.44758], [620.0, 0.45119], [630.0, 0.45252], [640.0, 0.45456], [650.0, 0.45522], [660.0, 0.45704], [670.0, 0.45821], [680.0, 0.45939], [690.0, 0.46163], [700.0, 0.46281], [710.0, 0.46461], [720.0, 0.46703], [730.0, 0.46767], [740.0, 0.46916], [750.0, 0.47102], [760.0, 0.47184], [770.0, 0.47275], [780.0, 0.47349], [790.0, 0.47382], [800.0, 0.47467], [810.0, 0.47525], [820.0, 0.47537], [830.0, 0.47581], [840.0, 0.47606], [850.0, 0.47661], [860.0, 0.47707], [870.0, 0.47814], [880.0, 0.47925], [890.0, 0.48147], [900.0, 0.48414], [910.0, 0.48486], [920.0, 0.48639], [930.0, 0.48959], [940.0, 0.49041], [950.0, 0.49142], [960.0, 0.49642], [970.0, 0.4975], [980.0, 0.49973], [990.0, 0.50166], [1000.0, 0.50266], [1010.0, 0.50349], [1020.0, 0.50648], [1030.0, 0.50701], [1040.0, 0.50813], [1050.0, 0.50887], [1060.0, 0.50981], [1070.0, 0.5119], [1080.0, 0.51377], [1090.0, 0.51511], [1100.0, 0.51599], [1110.0, 0.51749], [1120.0, 0.5188], [1130.0, 0.51973], [1140.0, 0.52254], [1150.0, 0.52394], [1160.0, 0.52476], [1170.0, 0.52852], [1180.0, 0.53547], [1190.0, 0.53755], [1200.0, 0.53995], [1210.0, 0.55142], [1220.0, 0.55273], [1230.0, 0.56015], [1240.0, 0.56269], [1250.0, 0.56389], [1260.0, 0.56441], [1270.0, 0.56515], [1280.0, 0.56782], [1290.0, 0.56824], [1300.0, 0.5749], [1310.0, 0.57542], [1320.0, 0.57614], [1330.0, 0.57742], [1340.0, 0.57797], [1350.0, 0.57802], [1360.0, 0.57829], [1370.0, 0.57909], [1380.0, 0.57967], [1390.0, 0.58074], [1400.0, 0.58138], [1410.0, 0.58185], [1420.0, 0.58196], [1430.0, 0.58265], [1440.0, 0.58385], [1450.0, 0.58408], [1460.0, 0.58419], [1470.0, 0.58456], [1480.0, 0.58524], [1490.0, 0.58583], [1500.0, 0.58719], [1510.0, 0.58793], [1520.0, 0.58909], [1530.0, 0.5906], [1540.0, 0.59071], [1550.0, 0.5909], [1560.0, 0.59117], [1570.0, 0.59127], [1580.0, 0.59155], [1590.0, 0.59145], [1600.0, 0.59156], [1610.0, 0.59249], [1620.0, 0.59451], [1630.0, 0.59485], [1640.0, 0.59493], [1650.0, 0.59504], [1660.0, 0.59514], [1670.0, 0.59511], [1680.0, 0.59507], [1690.0, 0.59614], [1700.0, 0.59623], [1710.0, 0.5963], [1720.0, 0.59622], [1730.0, 0.59631], [1740.0, 0.59641], [1750.0, 0.59712], [1760.0, 0.59717], [1770.0, 0.59722], [1780.0, 0.59797], [1790.0, 0.598], [1800.0, 0.59798], [1810.0, 0.59782], [1820.0, 0.59773], [1830.0, 0.59774], [1840.0, 0.59753], [1850.0, 0.59873], [1860.0, 0.59869], [1870.0, 0.59844], [1880.0, 0.59864], [1890.0, 0.59893], [1900.0, 0.59943], [1910.0, 0.5996], [1920.0, 0.59985], [1930.0, 0.6], [1940.0, 0.60152], [1950.0, 0.60132], [1960.0, 0.60182], [1970.0, 0.60207], [1980.0, 0.60248], [1990.0, 0.60274], [2000.0, 0.603]]}, "representativo_sin_venta": {"resumen": {"modo": "representativo", "venta": false, "pob": 100, "semilla": 1, "generaciones": 2000, "evaluaciones": 200100, "tiempo_s": 46.1, "soluciones_pareto": 100, "hv_norm_01_final": 0.7877447544040911, "ventana": "1700-2000", "max_delta_hv_percent_ventana": 0.13750149001103118, "hv_aplanado": false, "hv_crec": 0.010527413890522377}, "frente": [[49.68, 0.0, 166.54, 880499173.38, 49.68], [49.68, 0.0, 166.54, 880499173.38, 49.68], [49.75, 0.01, 166.54, 880881706.67, 49.76], [52.48, 0.0, 165.01, 883042348.97, 52.48], [52.52, 0.0, 165.2, 883752552.64, 52.52], [53.63, 0.01, 164.19, 883794449.13, 53.64], [53.79, 0.0, 164.27, 884822428.06, 53.79], [54.56, 0.01, 164.21, 886708069.89, 54.57], [54.77, 0.05, 164.21, 887410329.02, 54.82], [55.25, 0.01, 164.21, 888388118.34, 55.26], [55.6, 0.0, 164.18, 888966198.88, 55.6], [55.98, 0.0, 164.02, 890110954.07, 55.98], [55.98, 0.0, 164.02, 890110954.07, 55.98], [56.66, 0.01, 164.21, 891905581.68, 56.66], [63.37, 0.0, 158.1, 892476229.9, 63.37], [63.37, 0.0, 158.1, 893516901.54, 63.37], [64.03, 0.0, 157.73, 894085354.44, 64.03], [64.67, 0.0, 158.05, 896431644.49, 64.67], [65.34, 0.0, 157.73, 897322952.82, 65.34], [65.34, 0.0, 157.73, 897470329.41, 65.34], [70.77, 0.0, 153.54, 898159694.36, 70.77], [70.77, 0.0, 153.54, 899139801.15, 70.77], [71.37, 0.0, 153.54, 900440649.88, 71.37], [72.77, 0.0, 152.5, 901602051.31, 72.77], [72.77, 0.03, 152.5, 902560920.73, 72.8], [73.51, 0.02, 152.7, 903751313.2, 73.54], [73.51, 0.03, 152.7, 903766347.39, 73.54], [78.64, 0.0, 148.92, 905135710.37, 78.64], [78.64, 0.0, 148.92, 905423539.96, 78.64], [78.81, 0.0, 148.8, 907306369.3, 78.81], [79.18, 0.0, 148.8, 907584142.42, 79.18], [79.82, 0.0, 148.92, 908425595.38, 79.82], [79.82, 0.0, 148.92, 909643951.84, 79.82], [82.59, 0.0, 146.45, 909794416.02, 82.59], [82.8, 0.04, 146.04, 910078013.76, 82.83], [86.34, 0.0, 143.93, 911026834.64, 86.34], [86.84, 0.0, 143.77, 911931804.25, 86.84], [86.93, 0.0, 143.91, 913158471.79, 86.93], [87.15, 0.04, 143.95, 914479535.61, 87.19], [90.28, 0.0, 141.32, 914916830.38, 90.28], [90.47, 0.0, 141.32, 915314511.72, 90.47], [90.88, 0.0, 141.32, 916520211.43, 90.88], [91.35, 0.0, 141.32, 917436556.02, 91.35], [92.01, 0.0, 141.33, 919100572.76, 92.01], [92.12, 0.0, 141.28, 920510881.63, 92.12], [97.86, 0.0, 136.67, 921036366.66, 97.86], [97.86, 0.03, 136.64, 921195355.94, 97.89], [98.94, 0.0, 135.9, 921778317.87, 98.94], [99.12, 0.0, 135.9, 922309036.79, 99.12], [99.76, 0.0, 135.9, 924137862.69, 99.76], [99.79, 0.0, 135.9, 924299467.09, 99.79], [100.25, 0.0, 135.76, 925525366.72, 100.26], [101.82, 0.02, 134.16, 925565098.32, 101.85], [101.97, 0.02, 134.18, 926210873.66, 101.99], [101.83, 0.25, 134.14, 927863641.08, 102.07], [101.98, 0.12, 134.17, 930304045.84, 102.1], [101.87, 0.58, 134.13, 930820053.23, 102.45], [101.82, 0.81, 134.15, 932865322.53, 102.64], [101.82, 0.92, 134.11, 934499806.03, 102.74], [101.83, 0.97, 134.14, 934979228.48, 102.8], [101.52, 1.41, 134.18, 936716875.8, 102.93], [101.93, 1.39, 134.18, 938244138.65, 103.31], [101.83, 1.83, 133.67, 939712282.2, 103.66], [101.83, 1.85, 133.66, 940235515.02, 103.67], [101.72, 1.98, 134.12, 942159137.33, 103.7], [101.54, 2.41, 133.66, 944544568.87, 103.95], [101.54, 2.59, 133.68, 945750867.06, 104.13], [101.46, 2.89, 133.64, 948255611.44, 104.34], [101.11, 3.33, 133.64, 951120326.58, 104.44], [101.2, 3.33, 133.68, 951738204.93, 104.54], [101.2, 3.57, 133.68, 953858705.42, 104.77], [101.13, 3.8, 133.68, 955340389.41, 104.93], [100.92, 4.18, 133.38, 957694805.52, 105.09], [100.96, 4.2, 133.38, 958693762.15, 105.16], [100.87, 4.51, 133.34, 959963275.72, 105.38], [100.61, 4.93, 133.34, 962665572.52, 105.54], [100.69, 5.0, 133.33, 963830766.16, 105.69], [100.58, 5.19, 133.34, 965434503.99, 105.77], [100.56, 5.38, 133.25, 966912141.97, 105.94], [100.48, 5.59, 133.34, 968489952.82, 106.07], [100.25, 5.82, 133.51, 970282018.62, 106.07], [100.26, 6.0, 133.29, 970970869.26, 106.26], [100.26, 6.12, 133.29, 972241939.17, 106.37], [100.22, 6.31, 133.24, 973874117.98, 106.52], [99.88, 6.74, 133.24, 976642240.84, 106.63], [99.96, 6.78, 133.69, 978148180.72, 106.75], [99.94, 7.1, 133.35, 979818020.2, 107.04], [99.64, 7.62, 133.25, 983452279.65, 107.26], [99.64, 7.62, 133.25, 983452279.65, 107.26], [99.65, 7.91, 133.35, 986172964.77, 107.56], [99.5, 8.3, 133.24, 988880722.98, 107.79], [99.5, 8.31, 133.35, 989230285.72, 107.81], [99.1, 8.72, 133.25, 991414798.93, 107.82], [99.34, 8.76, 133.25, 992461512.73, 108.1], [99.03, 9.12, 133.28, 995019407.92, 108.16], [99.2, 9.12, 133.25, 995543681.91, 108.32], [99.1, 9.37, 133.25, 997286318.6, 108.47], [98.82, 9.75, 133.23, 999777236.31, 108.58], [98.9, 9.91, 133.26, 1001285319.91, 108.81], [98.91, 9.98, 133.04, 1001682894.72, 108.88]], "hv": [[10.0, 0.0], [20.0, 0.0], [30.0, 0.0], [40.0, 0.02859], [50.0, 0.05837], [60.0, 0.09853], [70.0, 0.13046], [80.0, 0.15657], [90.0, 0.17274], [100.0, 0.18622], [110.0, 0.19586], [120.0, 0.20613], [130.0, 0.24116], [140.0, 0.27438], [150.0, 0.35187], [160.0, 0.41351], [170.0, 0.43231], [180.0, 0.46728], [190.0, 0.48919], [200.0, 0.49959], [210.0, 0.50647], [220.0, 0.51129], [230.0, 0.51904], [240.0, 0.52536], [250.0, 0.53341], [260.0, 0.53694], [270.0, 0.54231], [280.0, 0.54532], [290.0, 0.55029], [300.0, 0.55578], [310.0, 0.55731], [320.0, 0.56096], [330.0, 0.5663], [340.0, 0.57451], [350.0, 0.57902], [360.0, 0.58207], [370.0, 0.59212], [380.0, 0.59675], [390.0, 0.60171], [400.0, 0.60765], [410.0, 0.61505], [420.0, 0.61626], [430.0, 0.61872], [440.0, 0.62471], [450.0, 0.62738], [460.0, 0.63149], [470.0, 0.63318], [480.0, 0.63915], [490.0, 0.64204], [500.0, 0.64379], [510.0, 0.64654], [520.0, 0.64879], [530.0, 0.64967], [540.0, 0.65164], [550.0, 0.65261], [560.0, 0.65335], [570.0, 0.659], [580.0, 0.66096], [590.0, 0.66492], [600.0, 0.66736], [610.0, 0.67004], [620.0, 0.6709], [630.0, 0.67191], [640.0, 0.67324], [650.0, 0.67441], [660.0, 0.67632], [670.0, 0.67843], [680.0, 0.67971], [690.0, 0.68056], [700.0, 0.68122], [710.0, 0.68319], [720.0, 0.68467], [730.0, 0.68504], [740.0, 0.68605], [750.0, 0.68829], [760.0, 0.68843], [770.0, 0.69039], [780.0, 0.69205], [790.0, 0.6931], [800.0, 0.69461], [810.0, 0.69509], [820.0, 0.69607], [830.0, 0.69744], [840.0, 0.69886], [850.0, 0.69961], [860.0, 0.70019], [870.0, 0.7009], [880.0, 0.70148], [890.0, 0.70221], [900.0, 0.7042], [910.0, 0.70584], [920.0, 0.70957], [930.0, 0.7163], [940.0, 0.72081], [950.0, 0.72467], [960.0, 0.72804], [970.0, 0.73023], [980.0, 0.73188], [990.0, 0.73348], [1000.0, 0.73522], [1010.0, 0.73584], [1020.0, 0.73662], [1030.0, 0.73831], [1040.0, 0.73913], [1050.0, 0.74042], [1060.0, 0.74172], [1070.0, 0.74207], [1080.0, 0.74384], [1090.0, 0.74467], [1100.0, 0.74529], [1110.0, 0.74591], [1120.0, 0.74808], [1130.0, 0.751], [1140.0, 0.7517], [1150.0, 0.75391], [1160.0, 0.7558], [1170.0, 0.75607], [1180.0, 0.75675], [1190.0, 0.75701], [1200.0, 0.75784], [1210.0, 0.75808], [1220.0, 0.75922], [1230.0, 0.75985], [1240.0, 0.76038], [1250.0, 0.76075], [1260.0, 0.76106], [1270.0, 0.76163], [1280.0, 0.76198], [1290.0, 0.76221], [1300.0, 0.7642], [1310.0, 0.7646], [1320.0, 0.76489], [1330.0, 0.76502], [1340.0, 0.7655], [1350.0, 0.76621], [1360.0, 0.76652], [1370.0, 0.76692], [1380.0, 0.76715], [1390.0, 0.76878], [1400.0, 0.76916], [1410.0, 0.76949], [1420.0, 0.76995], [1430.0, 0.77022], [1440.0, 0.77031], [1450.0, 0.77086], [1460.0, 0.77123], [1470.0, 0.77191], [1480.0, 0.77254], [1490.0, 0.77318], [1500.0, 0.77364], [1510.0, 0.77417], [1520.0, 0.77465], [1530.0, 0.7748], [1540.0, 0.775], [1550.0, 0.77553], [1560.0, 0.77607], [1570.0, 0.77634], [1580.0, 0.77639], [1590.0, 0.77702], [1600.0, 0.77708], [1610.0, 0.77722], [1620.0, 0.77751], [1630.0, 0.77752], [1640.0, 0.77777], [1650.0, 0.77818], [1660.0, 0.77827], [1670.0, 0.77871], [1680.0, 0.77923], [1690.0, 0.77945], [1700.0, 0.77954], [1710.0, 0.78011], [1720.0, 0.78022], [1730.0, 0.78026], [1740.0, 0.7803], [1750.0, 0.78034], [1760.0, 0.78046], [1770.0, 0.78039], [1780.0, 0.78098], [1790.0, 0.7811], [1800.0, 0.78189], [1810.0, 0.78215], [1820.0, 0.78252], [1830.0, 0.78291], [1840.0, 0.78314], [1850.0, 0.78337], [1860.0, 0.78418], [1870.0, 0.78443], [1880.0, 0.7855], [1890.0, 0.78581], [1900.0, 0.78605], [1910.0, 0.78617], [1920.0, 0.78617], [1930.0, 0.78617], [1940.0, 0.78633], [1950.0, 0.78628], [1960.0, 0.78653], [1970.0, 0.78704], [1980.0, 0.78756], [1990.0, 0.78773], [2000.0, 0.78774]]}};
+
+// --- filtro de la nomenclatura
+(function () {
+  const btns = document.querySelectorAll('.legend-types button');
+  const rows = document.querySelectorAll('#tabla-nom tbody tr[data-t]');
+  btns.forEach(b => b.addEventListener('click', () => {
+    b.setAttribute('aria-pressed', b.getAttribute('aria-pressed') === 'true' ? 'false' : 'true');
+    const on = new Set([...btns].filter(x => x.getAttribute('aria-pressed') === 'true').map(x => x.dataset.f));
+    rows.forEach(r => { r.hidden = !on.has(r.dataset.t); });
+  }));
+})();
+
+// --- gráficas
+const NS = 'http://www.w3.org/2000/svg';
+function el(tag, attrs, parent) { const e = document.createElementNS(NS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); if (parent) parent.appendChild(e); return e; }
+function ticks(min, max, n) {
+  const span = max - min, step0 = span / n, mag = Math.pow(10, Math.floor(Math.log10(step0)));
+  const step = [1, 2, 2.5, 5, 10].map(m => m * mag).find(s => s >= step0);
+  const lo = Math.floor(min / step + 1e-9) * step, hi = Math.ceil(max / step - 1e-9) * step;
+  const out = []; for (let v = lo; v <= hi + step * 1e-6; v += step) out.push(+v.toFixed(10)); return { out, step };
+}
+const SER = [
+  { key: 'representativo_con_venta', name: 'Con venta', color: 'var(--s1)' },
+  { key: 'representativo_sin_venta', name: 'Sin venta', color: 'var(--s2)' },
+];
+const nf = (v, d = 1) => v.toLocaleString('es-CO', { minimumFractionDigits: d, maximumFractionDigits: d });
+
+function tooltip(card) { let t = card.querySelector('.tip'); if (!t) { t = document.createElement('div'); t.className = 'tip'; t.hidden = true; card.appendChild(t); } return t; }
+
+function axes(svg, W, H, m, xs, ys, xt, yt, xlab, ylab, yfmt) {
+  const g = el('g', {}, svg);
+  yt.forEach(v => { const y = ys(v); el('line', { x1: m.l, x2: W - m.r, y1: y, y2: y, class: 'grid' }, g); const t = el('text', { x: m.l - 6, y: y + 4, 'text-anchor': 'end' }, g); t.textContent = yfmt(v); });
+  xt.forEach(v => { const x = xs(v); const t = el('text', { x, y: H - m.b + 16, 'text-anchor': 'middle' }, g); t.textContent = nf(v, 0); });
+  el('line', { x1: m.l, x2: W - m.r, y1: H - m.b, y2: H - m.b, class: 'base' }, g);
+  const tx = el('text', { x: (m.l + W - m.r) / 2, y: H - 4, 'text-anchor': 'middle', class: 'axis-title' }, g); tx.textContent = xlab;
+  const ty = el('text', { x: 12, y: (m.t + H - m.b) / 2, 'text-anchor': 'middle', class: 'axis-title', transform: `rotate(-90 12 ${(m.t + H - m.b) / 2})` }, g); ty.textContent = ylab;
+}
+
+function pareto() {
+  const svg = document.getElementById('ch-pareto'), card = document.getElementById('card-pareto');
+  const W = 520, H = 330, m = { t: 12, r: 14, b: 44, l: 62 };
+  const all = SER.flatMap(s => RES[s.key].frente);
+  const xmin = Math.min(...all.map(p => p[4])), xmax = Math.max(...all.map(p => p[4]));
+  const ymin = Math.min(...all.map(p => p[3])) / 1e6, ymax = Math.max(...all.map(p => p[3])) / 1e6;
+  const xT = ticks(xmin, xmax, 6), yT = ticks(ymin, ymax, 5);
+  const x0 = xT.out[0], x1 = xT.out[xT.out.length - 1], y0 = yT.out[0], y1 = yT.out[yT.out.length - 1];
+  const xs = v => m.l + (v - x0) / (x1 - x0) * (W - m.l - m.r), ys = v => H - m.b - (v - y0) / (y1 - y0) * (H - m.t - m.b);
+  axes(svg, W, H, m, xs, ys, xT.out, yT.out, 'f₂: capacidad renovable [kW]', 'f₁ [M COP]', v => nf(v, 0));
+  const tip = tooltip(card);
+  SER.forEach(s => {
+    const g = el('g', {}, svg);
+    RES[s.key].frente.forEach(p => {
+      const cx = xs(p[4]), cy = ys(p[3] / 1e6);
+      const c = el('circle', { cx, cy, r: 4.2, fill: s.color, stroke: 'var(--panel)', 'stroke-width': 1.5 }, g);
+      const hit = el('circle', { cx, cy, r: 9, fill: 'transparent', tabindex: 0 }, g);
+      const show = () => { tip.hidden = false; const b = svg.getBoundingClientRect(), cb = card.getBoundingClientRect(), k = b.width / W;
+        tip.style.left = (b.left - cb.left + cx * k) + 'px'; tip.style.top = (b.top - cb.top + cy * k) + 'px';
+        tip.innerHTML = `<b>${s.name}</b><br>PV ${nf(p[0])} kW · WT ${nf(p[1])} kW<br>BSS ${nf(p[2])} kWh<br>f₁ ${nf(p[3] / 1e6)} M COP`; c.setAttribute('r', 6); };
+      const hide = () => { tip.hidden = true; c.setAttribute('r', 4.2); };
+      hit.addEventListener('mouseenter', show); hit.addEventListener('focus', show);
+      hit.addEventListener('mouseleave', hide); hit.addEventListener('blur', hide);
+    });
+  });
+}
+
+function hv() {
+  const svg = document.getElementById('ch-hv'), card = document.getElementById('card-hv');
+  const W = 360, H = 330, m = { t: 12, r: 14, b: 44, l: 56 };
+  const n = Math.max(...SER.map(s => RES[s.key].hv[RES[s.key].hv.length - 1][0]));
+  const xT = ticks(0, n, 4), yT = ticks(0, 1, 4);
+  const x1 = xT.out[xT.out.length - 1], y1 = 1;
+  const xs = v => m.l + v / x1 * (W - m.l - m.r), ys = v => H - m.b - v / y1 * (H - m.t - m.b);
+  const r0 = RES[SER[0].key].resumen, [w0, w1] = (r0.ventana || '0-0').split('-').map(Number);
+  el('rect', { x: xs(w0), y: m.t, width: xs(w1) - xs(w0), height: H - m.t - m.b, fill: 'var(--accent-soft)' }, svg);
+  axes(svg, W, H, m, xs, ys, xT.out, yT.out, 'Generación', 'HV / 1.21', v => v.toFixed(2));
+  SER.forEach(s => {
+    const pts = RES[s.key].hv;
+    el('path', { d: pts.map((p, i) => `${i ? 'L' : 'M'}${xs(p[0]).toFixed(1)},${ys(p[1]).toFixed(1)}`).join(''), fill: 'none', stroke: s.color, 'stroke-width': 2, 'stroke-linejoin': 'round' }, svg);
+    const l = pts[pts.length - 1];
+    el('circle', { cx: xs(l[0]), cy: ys(l[1]), r: 4, fill: s.color, stroke: 'var(--panel)', 'stroke-width': 1.5 }, svg);
+  });
+  const tip = tooltip(card);
+  const ov = el('rect', { x: m.l, y: m.t, width: W - m.l - m.r, height: H - m.t - m.b, fill: 'transparent' }, svg);
+  const cross = el('line', { y1: m.t, y2: H - m.b, stroke: 'var(--ink-3)', 'stroke-width': 1, 'stroke-dasharray': '3 3', visibility: 'hidden' }, svg);
+  ov.addEventListener('mousemove', e => {
+    const b = svg.getBoundingClientRect(), k = b.width / W, xv = ((e.clientX - b.left) / k - m.l) / (W - m.l - m.r) * x1;
+    const pts0 = RES[SER[0].key].hv; let i = pts0.findIndex(p => p[0] >= xv); if (i < 0) i = pts0.length - 1;
+    const g = pts0[i][0];
+    cross.setAttribute('x1', xs(g)); cross.setAttribute('x2', xs(g)); cross.setAttribute('visibility', 'visible');
+    const cb = card.getBoundingClientRect();
+    tip.hidden = false; tip.style.left = (b.left - cb.left + xs(g) * k) + 'px'; tip.style.top = (b.top - cb.top + m.t * k + 40) + 'px';
+    tip.innerHTML = `Generación ${g}<br>` + SER.map(s => { const p = RES[s.key].hv.find(q => q[0] === g); return `${s.name}: ${p ? p[1].toFixed(4) : '—'}`; }).join('<br>');
+  });
+  ov.addEventListener('mouseleave', () => { tip.hidden = true; cross.setAttribute('visibility', 'hidden'); });
+}
+
+function resumen() {
+  const k = document.getElementById('kpis'), tb = document.querySelector('#tabla-res tbody');
+  SER.forEach(s => {
+    const r = RES[s.key].resumen, f = RES[s.key].frente;
+    const crec = r.ventana ? ` · crecimiento en ${r.ventana}: ${nf(100 * (r.hv_crec || 0), 2)} % (${r.hv_aplanado ? 'aplanado' : 'no aplanado'})` : '';
+    k.insertAdjacentHTML('beforeend', `<div class="kpi"><b><i style="display:inline-block;width:10px;height:10px;border-radius:50%;background:${s.color};margin-right:6px"></i>${s.name}</b><span>${r.soluciones_pareto} soluciones · HV/1.21 final ${r.hv_norm_01_final.toFixed(3)} · ${r.generaciones} generaciones · ${nf(r.tiempo_s, 0)} s${crec}</span></div>`);
+    const ext = [['Mínimo costo', f.reduce((a, b) => b[3] < a[3] ? b : a)], ['Máxima renovable', f.reduce((a, b) => b[4] > a[4] ? b : a)]];
+    ext.forEach(([lab, p]) => tb.insertAdjacentHTML('beforeend', `<tr><td>${s.name}</td><td>${lab}</td><td class="num">${nf(p[0])}</td><td class="num">${nf(p[1])}</td><td class="num">${nf(p[2])}</td><td class="num">${nf(p[3] / 1e6)}</td><td class="num">${nf(p[4])}</td></tr>`));
+  });
+}
+pareto(); hv(); resumen();
+</script>

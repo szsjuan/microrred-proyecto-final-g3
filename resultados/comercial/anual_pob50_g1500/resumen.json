@@ -1,0 +1,16 @@
+{
+  "caso": "comercial",
+  "modo": "anual",
+  "venta": true,
+  "pob": 50,
+  "semilla": 1,
+  "generaciones": 1500,
+  "evaluaciones": 75050,
+  "tiempo_s": 902.7,
+  "soluciones_pareto": 50,
+  "hv_norm_01_final": 0.6166713160245374,
+  "ventana": "1200-1500",
+  "hv_crec": 0.0029244467474480013,
+  "max_delta_hv_percent_ventana": 0.19591905496056725,
+  "hv_aplanado": true
+}

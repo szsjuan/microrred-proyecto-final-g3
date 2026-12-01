@@ -1,36 +1,35 @@
 grupo,parametro,valor,unidad,descripcion
-Horizonte,modo,representativo,-,representativo (12 dias tipicos x 24 h) o anual (8760 h)
+Horizonte,modo,anual,-,representativo (12 dias tipicos x 24 h) o anual (8760 h)
 Horizonte,dt,1.0,h,Paso de tiempo
-Horizonte,tasa_anual,0.12,-,Tasa de descuento anual i_a (se convierte a horaria)
-Inversion,C_PV,3800000,COP/kW,Costo del kW PV instalado
-Inversion,C_WT,9000000,COP/kW,Costo del kW eolico instalado
-Inversion,C_BSS,2500000,COP/kWh,Costo del kWh de bateria instalado
-Inversion,presupuesto,800000000,COP,Presupuesto maximo de inversion
-Operacion,C_EG,900,COP/kWh,Precio de la red (compra = venta)
-Operacion,Com_PV,20,COP/kWh,O&M variable PV
-Operacion,Com_WT,40,COP/kWh,O&M variable WT
-Operacion,Com_BSS_ch,30,COP/kWh,O&M variable BSS en carga
-Operacion,Com_BSS_dis,30,COP/kWh,O&M variable BSS en descarga
-Operacion,C_ENS,3000,COP/kWh,Costo de la demanda no critica desconectada
-Cotas,Cap_PV_max,300,kW,Capacidad PV maxima
-Cotas,Cap_WT_max,100,kW,Capacidad eolica maxima
-Cotas,Cap_BSS_max,500,kWh,Capacidad de bateria maxima
+Horizonte,tasa_anual,0.115,-,Tasa de descuento anual i_a (se convierte a horaria)
+Inversion,C_PV,4050000,COP/kW,Costo del kW PV instalado
+Inversion,C_WT,10130000,COP/kW,Costo del kW eolico instalado
+Inversion,C_BSS,1820000,COP/kWh,Costo del kWh de bateria instalado
+Inversion,presupuesto,598600000,COP,Presupuesto maximo de inversion
+Operacion,Com_PV,55,COP/kWh,O&M variable PV
+Operacion,Com_WT,80,COP/kWh,O&M variable WT
+Operacion,Com_BSS_ch,35,COP/kWh,O&M variable BSS en carga
+Operacion,Com_BSS_dis,35,COP/kWh,O&M variable BSS en descarga
+Operacion,C_ENS,2469.05,COP/kWh,Costo de la demanda no critica desconectada
+Cotas,Cap_PV_max,100,kW,Capacidad PV maxima
+Cotas,Cap_WT_max,15,kW,Capacidad eolica maxima
+Cotas,Cap_BSS_max,200,kWh,Capacidad de bateria maxima
 PV,G_STC,1000,W/m2,Irradiancia en condiciones estandar
-PV,gamma,-0.004,1/C,Coeficiente de temperatura (-0.40 %/C)
-PV,NOCT,45,C,Temperatura nominal de operacion de la celda
-PV,eta_PE_PV,0.96,-,Eficiencia del inversor PV
+PV,gamma,-0.0029,1/C,Coeficiente de temperatura (-0.40 %/C)
+PV,NOCT,42,C,Temperatura nominal de operacion de la celda
+PV,eta_PE_PV,0.984,-,Eficiencia del inversor PV
 WT,v_ci,2.5,m/s,Velocidad de arranque
 WT,v_r,11.0,m/s,Velocidad nominal
 WT,v_co,25.0,m/s,Velocidad de corte
 WT,eta_PE_WT,0.95,-,Eficiencia del convertidor WT
 BSS,eta_PE_BSS,0.95,-,Eficiencia de la BSS (igual en carga y descarga)
-BSS,c_rate_ch,1.0,1/h,Potencia maxima de carga = c_rate_ch x Cap_BSS
-BSS,c_rate_dis,0.7,1/h,Potencia maxima de descarga = c_rate_dis x Cap_BSS
+BSS,c_rate_ch,0.5,1/h,Potencia maxima de carga = c_rate_ch x Cap_BSS
+BSS,c_rate_dis,0.5,1/h,Potencia maxima de descarga = c_rate_dis x Cap_BSS
 BSS,SOC_min,0.2,-,Estado de carga minimo
 BSS,SOC_max,1.0,-,Estado de carga maximo
 BSS,SOC_0,0.5,-,Estado de carga inicial (al inicio de cada dia en modo representativo)
 Red,venta,si,-,si: -P_EG_max <= P_EG <= P_EG_max ; no: P_EG >= 0
-Red,P_EG_max,100,kW,Limite de intercambio con la red
+Red,P_EG_max,120,kW,Limite de intercambio con la red
 NSGA-II,pob,100,-,Tamano de la poblacion
 NSGA-II,sbx_eta,15,-,Indice de distribucion del cruce SBX
 NSGA-II,sbx_prob,0.9,-,Probabilidad de cruce por pareja
@@ -46,3 +45,6 @@ HV,hv_ref_f1,1.1,-,Punto de referencia del HV (f1 normalizado)
 HV,hv_ref_f2,1.1,-,Punto de referencia del HV (f2 normalizado)
 HV,ventana_aplanamiento,300,-,Se analizan las ultimas n generaciones
 HV,umbral_aplanamiento,1.0,%,Crecimiento acumulado maximo del HV en la ventana
+Emisiones,EF_PV,0.041,kgCO2e/kWh,Factor ciclo de vida PV en cubierta (IPCC AR5 mediana)
+Emisiones,EF_WT,0.011,kgCO2e/kWh,Factor ciclo de vida WT terrestre (IPCC AR5 / NREL 2021)
+Emisiones,EF_BSS_dis,0.055,kgCO2e/kWh,Factor ciclo de vida por descarga BSS (LCA estacionario)

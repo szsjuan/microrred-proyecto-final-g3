@@ -1,0 +1,16 @@
+{
+  "caso": "residencial",
+  "modo": "anual",
+  "venta": true,
+  "pob": 100,
+  "semilla": 1,
+  "generaciones": 1500,
+  "evaluaciones": 150100,
+  "tiempo_s": 1175.6,
+  "soluciones_pareto": 100,
+  "hv_norm_01_final": 0.6827414718512429,
+  "ventana": "1200-1500",
+  "hv_crec": 0.009721723878328562,
+  "max_delta_hv_percent_ventana": 0.16211259876802048,
+  "hv_aplanado": true
+}

@@ -1,0 +1,656 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Informe Final — Optimización Multiobjetivo de Microrredes en Bogotá (Grupo 3)</title>
+  <script>
+    window.MathJax = {
+      tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath: [['$$', '$$'], ['\\[', '\\]']] }
+    };
+  </script>
+  <script defer src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+  <style>
+    :root {
+      --bg: #f6f8fb;
+      --paper: #ffffff;
+      --ink: #1e293b;
+      --muted: #475569;
+      --accent: #0f4c81;
+      --accent-soft: #e8f1fa;
+      --border: #cbd5e1;
+      --ok: #15803d;
+      --ok-bg: #dcfce7;
+      --pending: #92400e;
+      --pending-bg: #fef3c7;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      color: var(--ink);
+      background: var(--bg);
+      line-height: 1.6;
+    }
+    .layout {
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 24px 20px 60px;
+    }
+    header.hero {
+      background: linear-gradient(135deg, #0f4c81 0%, #1d6fa5 100%);
+      color: #fff;
+      padding: 34px 36px;
+      border-radius: 12px;
+      margin-bottom: 24px;
+    }
+    header.hero h1 {
+      margin: 0 0 8px;
+      font-size: 1.85rem;
+      line-height: 1.25;
+    }
+    header.hero p.subtitle {
+      margin: 0 0 18px;
+      opacity: 0.92;
+      font-size: 1.02rem;
+    }
+    .meta-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 10px 18px;
+      font-size: 0.9rem;
+      border-top: 1px solid rgba(255,255,255,0.25);
+      padding-top: 14px;
+    }
+    nav.toc {
+      background: var(--paper);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 16px 22px;
+      margin-bottom: 24px;
+    }
+    nav.toc strong { display: block; margin-bottom: 8px; color: var(--accent); }
+    nav.toc ol {
+      margin: 0;
+      padding-left: 20px;
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(270px, 1fr));
+      gap: 4px 24px;
+    }
+    nav.toc a { color: var(--ink); text-decoration: none; }
+    nav.toc a:hover { color: var(--accent); text-decoration: underline; }
+    section.card {
+      background: var(--paper);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 28px 32px;
+      margin-bottom: 22px;
+    }
+    h2 {
+      margin-top: 0;
+      color: var(--accent);
+      border-bottom: 2px solid var(--accent-soft);
+      padding-bottom: 6px;
+      font-size: 1.38rem;
+    }
+    h3 { color: #0f3a60; margin-top: 22px; font-size: 1.1rem; }
+    .callout {
+      background: var(--accent-soft);
+      border-left: 4px solid var(--accent);
+      padding: 13px 16px;
+      border-radius: 6px;
+      margin: 14px 0;
+    }
+    .pending-box {
+      background: var(--pending-bg);
+      border-left: 4px solid var(--pending);
+      color: #78350f;
+      padding: 13px 16px;
+      border-radius: 6px;
+      margin: 14px 0;
+    }
+    .badge-ok {
+      display: inline-block;
+      background: var(--ok-bg);
+      color: var(--ok);
+      font-weight: 600;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 0.82rem;
+    }
+    .badge-pending {
+      display: inline-block;
+      background: var(--pending-bg);
+      color: var(--pending);
+      font-weight: 600;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 0.82rem;
+    }
+    .eq-box {
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 14px 18px;
+      margin: 14px 0;
+      overflow-x: auto;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 14px 0;
+      font-size: 0.91rem;
+    }
+    th, td {
+      border: 1px solid var(--border);
+      padding: 8px 10px;
+      text-align: left;
+      vertical-align: top;
+    }
+    th { background: var(--accent-soft); color: #0f3a60; font-weight: 600; }
+    tr:nth-child(even) td { background: #fbfdff; }
+    .num { text-align: right; white-space: nowrap; }
+    .center { text-align: center; }
+    .fig-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(360px, 1fr));
+      gap: 18px;
+      margin: 16px 0;
+    }
+    figure {
+      margin: 0;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px;
+      background: #fff;
+    }
+    figure img {
+      width: 100%;
+      height: auto;
+      display: block;
+      border-radius: 4px;
+    }
+    figcaption {
+      margin-top: 8px;
+      font-size: 0.85rem;
+      color: var(--muted);
+      text-align: center;
+    }
+    code {
+      background: #f1f5f9;
+      padding: 1px 5px;
+      border-radius: 4px;
+      font-size: 0.88em;
+    }
+    footer {
+      text-align: center;
+      font-size: 0.85rem;
+      color: var(--muted);
+      margin-top: 24px;
+    }
+    @media print {
+      body { background: #fff; }
+      .layout { max-width: 100%; padding: 0; }
+      nav.toc { display: none; }
+      section.card { border: none; padding: 12px 0; page-break-inside: avoid; }
+      header.hero { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    }
+  </style>
+</head>
+<body>
+<div class="layout">
+
+  <header class="hero">
+    <h1>Optimización Multiobjetivo (NSGA-II) de Microrredes en Bogotá — Grupo 3</h1>
+    <p class="subtitle">Dimensionamiento y despacho horario anual bajo tarifa por franjas horarias (C<sub>t</sub><sup>EG</sup>) y minimización simultánea de costos y emisiones de CO<sub>2</sub>e</p>
+    <div class="meta-grid">
+      <div><strong>Autores:</strong> Juan Diego Pinilla Reinoso y Julián Duarte</div>
+      <div><strong>Curso:</strong> Distribución y Almacenamiento de Energía</div>
+      <div><strong>Institución:</strong> Universidad de América (Bogotá D.C.)</div>
+      <div><strong>Horizonte:</strong> Modo anual completo (8.760 h — Año 2024)</div>
+    </div>
+  </header>
+
+  <nav class="toc">
+    <strong>Contenido del informe</strong>
+    <ol>
+      <li><a href="#sec1">Contexto, alcance y objetivos del estudio</a></li>
+      <li><a href="#sec2">Formulación matemática y cambios frente al código base</a></li>
+      <li><a href="#sec3">Parámetros de entrada de Bogotá y sustento riguroso</a></li>
+      <li><a href="#sec4">Sintonización de NSGA-II (Comercial: pob 50 vs. 100)</a></li>
+      <li><a href="#sec5">Resultados y comparación entre las tres microrredes</a></li>
+      <li><a href="#sec6">Interpretación para toma de decisiones y conclusiones</a></li>
+    </ol>
+  </nav>
+
+  <!-- SECCIÓN 1 -->
+  <section id="sec1" class="card">
+    <h2>1. Contexto, alcance y objetivos del estudio</h2>
+    <p>
+      Este proyecto aborda el dimensionamiento óptimo y la operación horaria de tres microrredes urbanas ubicadas en <strong>Bogotá D.C.</strong> —correspondientes a los sectores <strong>Industrial, Comercial y Residencial</strong>— integradas por generación solar fotovoltaica (<strong>PV</strong>), generación eólica de pequeña escala (<strong>WT</strong>), almacenamiento electroquímico en baterías (<strong>BSS</strong>) e intercambio bidireccional con la red externa (<strong>EG</strong>).
+    </p>
+    <p>
+      Por instrucción directa del curso, todas las simulaciones se ejecutan en <strong>modo anual completo (8.760 horas)</strong>, resolviendo un problema de optimización multiobjetivo mediante el algoritmo genético <strong>NSGA-II</strong>. A diferencia del modelo base del curso, el alcance del <strong>Grupo 3</strong> incorpora dos transformaciones centrales:
+    </p>
+    <ul>
+      <li><strong>Reemplazo del segundo objetivo ($f_2$):</strong> se pasa de maximizar la capacidad renovable instalada a <strong>minimizar las emisiones anuales reales de gases de efecto invernadero</strong> ($\text{kg CO}_2\text{e/año}$), contabilizando tanto el perfil horario de emisiones del Sistema Interconectado Nacional (SIN) como el ciclo de vida (LCA) de los activos propios.</li>
+      <li><strong>Extensión de tarifa por franjas horarias ($C_t^{EG}$):</strong> el costo constante de la energía de red se sustituye por una tarifa dinámica de tres bloques (Valle, Intermedia y Punta) calibrada a Bogotá, manteniendo <strong>remuneración simétrica</strong> en la venta de excedentes ($P_t^{EG} &lt; 0$), lo que permite evaluar el arbitraje económico y ambiental de la batería.</li>
+    </ul>
+  </section>
+
+  <!-- SECCIÓN 2 -->
+  <section id="sec2" class="card">
+    <h2>2. Formulación matemática y cambios frente al código base</h2>
+    <p>
+      Para garantizar rigor metodológico y comparabilidad, el núcleo físico y algorítmico del código raíz se conservó intacto. <strong>No se agregó ni eliminó ninguna variable de decisión</strong>: el cromosoma mantiene exactamente las mismas $3 + 5T$ variables ($43.803$ variables en modo anual: <code>Cap_PV</code>, <code>Cap_WT</code>, <code>Cap_BSS</code>, <code>p_ch</code>, <code>p_dis</code>, <code>x_ch</code>, <code>x_dis</code> y <code>x_NC</code>). Asimismo, permanecen sin cambios las tres restricciones (<code>G</code>: presupuesto máximo, límite de intercambio con la red y balance en modo isla), la lógica de reparación de la batería (<code>ReparacionBSS</code>) y los operadores de NSGA-II (<code>CruceMixto</code>, <code>MutacionMixta</code> y cálculo de hipervolumen).
+    </p>
+
+    <h3>2.1 Modificación de la Ecuación (4) — Costo operativo horario con tarifa por franjas</h3>
+    <p>
+      En la función objetivo económica $f_1(x)$ (costo anualizado total en COP/año), la única modificación ocurre en el primer término del costo operativo horario $C_t^{om}$, donde el escalar constante $C^{EG}$ se reemplaza por el vector horario $C_t^{EG}$:
+    </p>
+    <div class="eq-box">
+      $$C_t^{om} = \Big( P_t^{EG} \cdot C_t^{EG} + P_t^{PV} C_{om}^{PV} + P_t^{WT} C_{om}^{WT} + P_t^{BSS,ch} C_{om}^{BSS,ch} + P_t^{BSS,dis} C_{om}^{BSS,dis} + (1 - x_t^{NC}) D_t^{NC} C^{ENS} \Big)\Delta t \qquad (4)$$
+    </div>
+    <p>
+      Dado que $P_t^{EG}$ es positivo al <strong>comprar</strong> energía a la red y negativo al <strong>vender</strong> excedentes, mantener una tarifa simétrica implica que una exportación en franja Punta ($1.435,10\text{ COP/kWh}$) genera un ingreso proporcional que incentiva a la batería a cargar en franja Valle ($666,30\text{ COP/kWh}$) o con excedentes solares diurnos y descargar en horas pico.
+    </p>
+
+    <h3>2.2 Nueva Ecuación (5) — Emisiones anuales totales de CO<sub>2</sub>e</h3>
+    <p>
+      La segunda función objetivo pasa de maximizar capacidad renovable a minimizar la huella de carbono anual real de la operación:
+    </p>
+    <div class="eq-box">
+      $$f_2(x) = \sum_{t=0}^{8759} \Big( \underbrace{\max(0,\, P_t^{EG})\, EF_t^{EG}}_{\text{Red comprada}} + \underbrace{P_t^{PV} EF^{PV}}_{\text{Solar}} + \underbrace{P_t^{WT} EF^{WT}}_{\text{Eólica}} + \underbrace{P_t^{BSS,dis} EF^{BSS,dis}}_{\text{Descarga batería}} \Big)\Delta t \qquad (5)$$
+    </div>
+    <div class="callout">
+      <strong>Decisiones clave de modelado en $f_2(x)$:</strong>
+      <ul style="margin:6px 0 0; padding-left:20px;">
+        <li><strong>Filtro de compras $P_t^{EG,+} = \max(0, P_t^{EG})$:</strong> evita restar emisiones artificialmente en horas de venta ($P_t^{EG} &lt; 0$); la huella de la energía exportada ya queda contabilizada en la generación propia (PV, WT o descarga de BSS).</li>
+        <li><strong>Sin doble conteo en baterías:</strong> el factor $EF^{BSS,dis}$ se aplica exclusivamente sobre la potencia de descarga, representando la huella de fabricación y degradación por ciclo sin duplicar las emisiones de la fuente que cargó la batería.</li>
+        <li><strong>Planteamiento global:</strong> el vector de optimización pasa de $\min[f_1(x), -f_2(x)]$ a $\min[f_1(x), f_2(x)]$, sin aplicar tasa de descuento financiero a las emisiones físicas.</li>
+      </ul>
+    </div>
+
+    <h3>2.3 Auditoría de modificaciones en el código fuente</h3>
+    <table>
+      <thead>
+        <tr>
+          <th>Archivo</th>
+          <th>Modificación implementada</th>
+          <th>Justificación técnica</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><code>microrred/parametros.py</code></td>
+          <td>Carga dinámica desde <code>entradas/&lt;caso&gt;/parametros.csv</code> y validación de <code>EF_PV</code>, <code>EF_WT</code>, <code>EF_BSS_dis</code>.</td>
+          <td>Aísla los parámetros de las tres microrredes y elimina la sobrescritura manual.</td>
+        </tr>
+        <tr>
+          <td><code>microrred/datos.py</code></td>
+          <td>Lectura y validación de las columnas horarias <code>C_EG_COP_kWh</code> y <code>EF_EG_kg_kWh</code> en <code>perfiles.csv</code>.</td>
+          <td>Incorpora la variabilidad horaria de tarifa y emisiones en el objeto <code>Serie</code>.</td>
+        </tr>
+        <tr>
+          <td><code>microrred/modelo.py</code></td>
+          <td>Implementación de $P_t^{EG} \cdot C_t^{EG}$ en Ec. (4), nueva Ec. (5) con <code>max(0, P_EG)</code> y <code>min [f1, f2]</code>.</td>
+          <td>Cumple exactamente el reemplazo de $f_2$ y la extensión tarifaria del Grupo 3.</td>
+        </tr>
+        <tr>
+          <td><code>microrred/analisis_hv.py</code></td>
+          <td>Ajuste de signo y etiquetas de $f_2$ (<code>kgCO2e</code>) conservando referencia normalizada <code>(1.1, 1.1)</code>.</td>
+          <td>Coherencia del hipervolumen al pasar $f_2$ de maximización a minimización.</td>
+        </tr>
+        <tr>
+          <td><code>optimizar.py</code></td>
+          <td>Argumento <code>--caso</code>, selección de rodilla para <code>min [f1, f2]</code> y panel inferior de <code>C_EG</code>/<code>EF_EG</code> en despacho.</td>
+          <td>Separación reproducible de resultados por microrred y verificación visual del arbitraje.</td>
+        </tr>
+        <tr>
+          <td><code>generar_entradas.py</code></td>
+          <td>Script nuevo que construye <code>perfiles.csv</code> y actualiza <code>parametros.csv</code> desde <code>clima.csv</code>.</td>
+          <td>Elimina edición manual en Excel, evitando corrupción de separadores y asegurando trazabilidad.</td>
+        </tr>
+      </tbody>
+    </table>
+  </section>
+
+  <!-- SECCIÓN 3 -->
+  <section id="sec3" class="card">
+    <h2>3. Parámetros de entrada de Bogotá y sustento riguroso</h2>
+    <p>
+      Atendiendo la recomendación de respaldo documental riguroso, se sustituyeron los valores genéricos del código base por datos oficiales, literatura internacional (IRENA/NREL/IPCC) y fichas técnicas comerciales vigentes, todos convertidos a pesos colombianos con la <strong>TRM promedio oficial de 2025: 4.052,86 COP/USD</strong>.
+    </p>
+
+    <h3>3.1 Recurso climático oficial — NASA POWER 2024 (El Dorado, Bogotá)</h3>
+    <p>
+      Se descargó el registro horario crudo en hora local (LST) del año <strong>2024</strong> (coincidiendo temporalmente con el año operativo del factor de emisión UPME) en el punto <strong>Lat 4,7125° N, Lon -74,1567° W</strong> (sector Aeropuerto El Dorado / Pueblo Viejo). El mismo <code>clima.csv</code> se utiliza en las tres microrredes para garantizar control experimental limpio y evitar que la celda satelital salte hacia la vertiente oriental de los cerros. Al retirar el 29 de febrero se obtienen exactamente <strong>8.760 horas</strong> con <strong>0 datos faltantes</strong>.
+    </p>
+    <table>
+      <thead>
+        <tr>
+          <th>Variable NASA POWER</th>
+          <th class="num">Mínimo</th>
+          <th class="num">Promedio</th>
+          <th class="num">Máximo</th>
+          <th>Desempeño estimado e implicación para NSGA-II</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>Irradiancia <code>ALLSKY_SFC_SW_DWN</code></td>
+          <td class="num">0,00 W/m²</td>
+          <td class="num">198,01 W/m²</td>
+          <td class="num">1.006,33 W/m²</td>
+          <td><strong>4,75 HSP/día</strong> → PV rinde <strong>1.639,1 kWh/kW-año</strong> (FC = 18,71%) con alta variabilidad por nubosidad andina.</td>
+        </tr>
+        <tr>
+          <td>Temperatura <code>T2M</code></td>
+          <td class="num">11,05 °C</td>
+          <td class="num">19,67 °C</td>
+          <td class="num">29,36 °C</td>
+          <td>Desv. est. 3,61 °C. <em>Nota metodológica:</em> la celda MERRA-2 (0,5° × 0,625°) promedia 1.790 msnm al incluir descenso hacia el valle del Magdalena.</td>
+        </tr>
+        <tr>
+          <td>Viento a 50 m <code>WS50M</code></td>
+          <td class="num">0,09 m/s</td>
+          <td class="num">2,65 m/s</td>
+          <td class="num">8,88 m/s</td>
+          <td>51,4% del año $\ge 2,5\text{ m/s}$ (4.504 h), pero 0 h $\ge 11\text{ m/s}$ → WT rinde <strong>553,7 kWh/kW-año</strong> (FC = 6,32%). Pone a prueba el dilema costo vs. mínima emisión.</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <h3>3.2 Calibración horaria de tarifas, emisiones y fallas de red</h3>
+    <table>
+      <thead>
+        <tr>
+          <th>Franja horaria (Bogotá)</th>
+          <th>Horario aplicable</th>
+          <th class="num">Tarifa $C_t^{EG}$ [COP/kWh]</th>
+          <th class="num">Emisión $EF_t^{EG}$ [kg CO<sub>2</sub>e/kWh]</th>
+          <th>Sustento y calibración anual 2024</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><strong>Valle</strong></td>
+          <td>L–V 00:00–05:59 y fines de semana (24 h)</td>
+          <td class="num">666,30</td>
+          <td class="num">0,170</td>
+          <td rowspan="3">
+            Estructura 2.0TD adaptada al pico nocturno colombiano (XM).<br />
+            • <strong>Media anual $C_t^{EG}$:</strong> <code>854,13 COP/kWh</code> (ref. Enel NT1 ene. 2025: <code>853,92</code>).<br />
+            • <strong>Media anual $EF_t^{EG}$:</strong> <code>0,22005 kg/kWh</code> (ref. Res. UPME 000085/2026: <code>0,220</code>).<br />
+            • <strong>Fallas $A_t$:</strong> 7 eventos/año × 1 h (19:00 h, lluvias) alineados con SSPD 2025 Enel (<code>SAIDI = 7,4 h</code>, <code>SAIFI = 7,38</code>).
+          </td>
+        </tr>
+        <tr>
+          <td><strong>Intermedia</strong></td>
+          <td>L–V 06:00–17:59 y 22:00–23:59</td>
+          <td class="num">896,94</td>
+          <td class="num">0,242</td>
+        </tr>
+        <tr>
+          <td><strong>Punta</strong></td>
+          <td>L–V 18:00–21:59</td>
+          <td class="num">1.435,10</td>
+          <td class="num">0,338</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <h3>3.3 Costos unitarios, regulación, emisiones LCA y fichas técnicas</h3>
+    <table>
+      <thead>
+        <tr>
+          <th>Parámetro</th>
+          <th class="num">Valor</th>
+          <th>Unidad</th>
+          <th>Fuente técnica y equipo de referencia</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr><td><code>tasa_anual</code> (WACC)</td><td class="num">11,5%</td><td>%/año</td><td>Tasa real antes de impuestos bajo metodología regulatoria CREG.</td></tr>
+        <tr><td><code>C_PV</code> / <code>Com_PV</code></td><td class="num">4.050.000 / 55</td><td>COP/kW · COP/kWh</td><td>PV comercial en cubierta (~1.000 USD/kW; IRENA 2024 / NREL ATB) × TRM 2025.</td></tr>
+        <tr><td><code>C_WT</code> / <code>Com_WT</code></td><td class="num">10.130.000 / 80</td><td>COP/kW · COP/kWh</td><td>Eólica distribuida (~2.500 USD/kW; NREL ATB 2024 Distributed Wind) × TRM 2025.</td></tr>
+        <tr><td><code>C_BSS</code> / <code>Com_BSS_ch,dis</code></td><td class="num">1.820.000 / 35</td><td>COP/kWh · COP/kWh</td><td>BESS LFP comercial con PCS integrado (450 USD/kWh; IRENA/NREL) × TRM 2025.</td></tr>
+        <tr><td><code>C_ENS</code></td><td class="num">2.469,05</td><td>COP/kWh</td><td>Costo Incremental Operativo de Racionamiento <strong>CRO1</strong> oficial UPME/XM (2025).</td></tr>
+        <tr><td><code>EF_PV</code> / <code>EF_WT</code> / <code>EF_BSS_dis</code></td><td class="num">0,041 / 0,011 / 0,055</td><td>kg CO<sub>2</sub>e/kWh</td><td>Medianas de ciclo de vida IPCC AR5, NREL (2021) y LCA de almacenamiento estacionario.</td></tr>
+        <tr><td>PV (<code>gamma</code>, <code>NOCT</code>, <code>eta_PE_PV</code>)</td><td class="num">-0,0029 · 42 · 0,984</td><td>1/°C · °C · —</td><td>Módulo TOPCon <strong>Canadian Solar TOPHiKu6</strong> + inversor <strong>Huawei SUN2000</strong>.</td></tr>
+        <tr><td>WT (<code>v_ci</code>, <code>v_r</code>, <code>v_co</code>, <code>eta</code>)</td><td class="num">2,5 · 11,0 · 25,0 · 0,95</td><td>m/s · —</td><td>Aerogenerador distribuido <strong>Bergey Excel 15</strong> con convertidor Powersync.</td></tr>
+        <tr><td>BSS (<code>eta</code>, <code>c_rate</code>, <code>SOC</code>)</td><td class="num">0,95 · 0,5C · 0,2–1,0</td><td>— · 1/h · —</td><td>Sistema <strong>LFP comercial 2 h</strong> (RTE ≈ 90,25%, DoD útil 80%, <code>SOC_0 = 0,5</code>).</td></tr>
+      </tbody>
+    </table>
+
+    <h3>3.4 Escalas, cotas, presupuestos (65% CAPEX máximo) y factibilidad en isla</h3>
+    <table>
+      <thead>
+        <tr>
+          <th>Microrred</th>
+          <th class="num">Pico [kW]</th>
+          <th class="num">D<sub>C</sub> [%]</th>
+          <th class="num">Demanda [kWh/año]</th>
+          <th class="num">Cotas PV / WT / BSS</th>
+          <th class="num">P<sub>EG,max</sub> [kW]</th>
+          <th class="num">Presupuesto [M COP]</th>
+          <th class="num">BSS mín. isla (0,5C)</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><strong>Industrial</strong></td>
+          <td class="num">500</td>
+          <td class="num">80%</td>
+          <td class="num">3.705.350</td>
+          <td class="num">500 kW / 50 kW / 1.000 kWh</td>
+          <td class="num">625</td>
+          <td class="num">2.828,5</td>
+          <td class="num">720,0 kWh (46,3% pres.)</td>
+        </tr>
+        <tr>
+          <td><strong>Comercial</strong></td>
+          <td class="num">250</td>
+          <td class="num">70%</td>
+          <td class="num">1.136.495</td>
+          <td class="num">250 kW / 25 kW / 500 kWh</td>
+          <td class="num">300</td>
+          <td class="num">1.414,2</td>
+          <td class="num">192,5 kWh (24,8% pres.)</td>
+        </tr>
+        <tr>
+          <td><strong>Residencial</strong></td>
+          <td class="num">100</td>
+          <td class="num">50%</td>
+          <td class="num">461.716</td>
+          <td class="num">100 kW / 15 kW / 200 kWh</td>
+          <td class="num">120</td>
+          <td class="num">598,6</td>
+          <td class="num">100,0 kWh (30,4% pres.)</td>
+        </tr>
+      </tbody>
+    </table>
+  </section>
+
+  <!-- SECCIÓN 4 -->
+  <section id="sec4" class="card">
+    <h2>4. Sintonización de NSGA-II (Caso Comercial, Modo Anual) <span class="badge-ok">Completado</span></h2>
+    <p>
+      Para seleccionar el tamaño de población (<code>pob</code>) y el horizonte de generaciones (<code>gen_max</code>) sin incurrir en costo computacional innecesario, se ejecutó un experimento controlado en la microrred <strong>Comercial</strong> en modo anual (8.760 h), comparando <code>pob = 50</code> frente a <code>pob = 100</code> hasta <strong>1.500 generaciones</strong> con evaluación de hipervolumen cada 20 generaciones (<code>--hv_cada 20</code>) y ventana de aplanamiento de 300 generaciones (<code>1200–1500</code>, umbral <code>&lt; 1,0%</code>).
+    </p>
+
+    <table>
+      <thead>
+        <tr>
+          <th>Métrica de sintonización</th>
+          <th class="num">pob = 50 (G = 1.500)</th>
+          <th class="num">pob = 100 (G = 1.500)</th>
+          <th>Comparación y criterio</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>Soluciones factibles de Pareto</td>
+          <td class="num">50</td>
+          <td class="num"><strong>100</strong></td>
+          <td>Duplica la densidad y resolución del frente no dominado.</td>
+        </tr>
+        <tr>
+          <td>Tiempo de cómputo</td>
+          <td class="num">902,7 s (15,0 min)</td>
+          <td class="num">1.562,5 s (26,0 min)</td>
+          <td>Incremento de 1,73× (+11 min), completamente manejable.</td>
+        </tr>
+        <tr>
+          <td>Hipervolumen inicio ventana (gen 1.200)</td>
+          <td class="num">0,614873</td>
+          <td class="num">0,623746</td>
+          <td>+0,008873 a favor de <code>pob = 100</code>.</td>
+        </tr>
+        <tr>
+          <td>Hipervolumen final (gen 1.500)</td>
+          <td class="num">0,616671</td>
+          <td class="num"><strong>0,625575</strong></td>
+          <td><strong>+1,44% relativo</strong> de mejora en cobertura del frente.</td>
+        </tr>
+        <tr>
+          <td>Crecimiento en ventana (1.200–1.500)</td>
+          <td class="num">0,292%</td>
+          <td class="num">0,293%</td>
+          <td>Ambas cumplen holgadamente el umbral <code>&lt; 1,0%</code>.</td>
+        </tr>
+        <tr>
+          <td>Salto máximo entre capturas</td>
+          <td class="num">0,196%</td>
+          <td class="num"><strong>0,099%</strong></td>
+          <td>Menor variabilidad y convergencia más estable.</td>
+        </tr>
+        <tr>
+          <td>Estado de aplanamiento (<code>hv_aplanado</code>)</td>
+          <td class="center"><span class="badge-ok">True</span></td>
+          <td class="center"><span class="badge-ok">True</span></td>
+          <td>Convergencia verificada en ambas configuraciones.</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <div class="callout">
+      <strong>Decisión de sintonización:</strong> se selecciona <strong><code>pob = 100</code> y <code>gen_max = 1500</code></strong> (<code>hv_cada = 20</code>) como configuración definitiva para las tres microrredes, al entregar mayor hipervolumen (<code>0,6256</code>), el doble de soluciones en el frente de Pareto y la mitad de oscilación máxima (<code>0,099%</code>) con un tiempo de ejecución de 26 minutos por caso.
+    </div>
+
+    <div class="fig-grid">
+      <figure>
+        <img src="../resultados/comercial/anual_pob50_g1500/hv.png" alt="Curva de hipervolumen Comercial pob 50" />
+        <figcaption>Figura 1a. Evolución del hipervolumen en Comercial con <code>pob = 50</code>, <code>G = 1500</code> (HV final = 0,6167; aplanado).</figcaption>
+      </figure>
+      <figure>
+        <img src="../resultados/comercial/anual_pob100_g1500/hv.png" alt="Curva de hipervolumen Comercial pob 100" />
+        <figcaption>Figura 1b. Evolución del hipervolumen en Comercial con <code>pob = 100</code>, <code>G = 1500</code> (HV final = 0,6256; configuración ganadora).</figcaption>
+      </figure>
+    </div>
+  </section>
+
+  <!-- SECCIÓN 5 -->
+  <section id="sec5" class="card">
+    <h2>5. Resultados y análisis comparativo entre microrredes <span class="badge-pending">En espera de Industrial y Residencial</span></h2>
+    <div class="pending-box">
+      <strong>Bloque listo para completar:</strong> las rutas de imágenes ya apuntan a las carpetas definitivas (<code>anual_pob100_g1500</code>). Apenas finalicen las corridas de <strong>Industrial</strong> y <strong>Residencial</strong>, se llenan los valores exactos de <code>frente_pareto.csv</code> y <code>resumen.json</code> en las tablas y el análisis comparativo.
+    </div>
+
+    <h3>5.1 Resumen comparativo de soluciones clave (extremos y rodilla)</h3>
+    <table>
+      <thead>
+        <tr>
+          <th>Microrred</th>
+          <th>Solución</th>
+          <th class="num">PV [kW]</th>
+          <th class="num">WT [kW]</th>
+          <th class="num">BSS [kWh]</th>
+          <th class="num">f<sub>1</sub> [M COP/año]</th>
+          <th class="num">f<sub>2</sub> [t CO<sub>2</sub>e/año]</th>
+          <th class="num">HV final</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr><td rowspan="3"><strong>Comercial</strong></td><td>Mínimo costo (f<sub>1</sub>)</td><td class="num">[Pendiente]</td><td class="num">[Pendiente]</td><td class="num">[Pendiente]</td><td class="num">[Pendiente]</td><td class="num">[Pendiente]</td><td class="num" rowspan="3">0,625575</td></tr>
+        <tr><td><strong>Rodilla (equilibrio)</strong></td><td class="num">[Pendiente]</td><td class="num">[Pendiente]</td><td class="num">[Pendiente]</td><td class="num">[Pendiente]</td><td class="num">[Pendiente]</td></tr>
+        <tr><td>Mínimas emisiones (f<sub>2</sub>)</td><td class="num">[Pendiente]</td><td class="num">[Pendiente]</td><td class="num">[Pendiente]</td><td class="num">[Pendiente]</td><td class="num">[Pendiente]</td></tr>
+
+        <tr><td rowspan="3"><strong>Industrial</strong></td><td>Mínimo costo (f<sub>1</sub>)</td><td class="num">[Pendiente]</td><td class="num">[Pendiente]</td><td class="num">[Pendiente]</td><td class="num">[Pendiente]</td><td class="num">[Pendiente]</td><td class="num" rowspan="3">[Pendiente]</td></tr>
+        <tr><td><strong>Rodilla (equilibrio)</strong></td><td class="num">[Pendiente]</td><td class="num">[Pendiente]</td><td class="num">[Pendiente]</td><td class="num">[Pendiente]</td><td class="num">[Pendiente]</td></tr>
+        <tr><td>Mínimas emisiones (f<sub>2</sub>)</td><td class="num">[Pendiente]</td><td class="num">[Pendiente]</td><td class="num">[Pendiente]</td><td class="num">[Pendiente]</td><td class="num">[Pendiente]</td></tr>
+
+        <tr><td rowspan="3"><strong>Residencial</strong></td><td>Mínimo costo (f<sub>1</sub>)</td><td class="num">[Pendiente]</td><td class="num">[Pendiente]</td><td class="num">[Pendiente]</td><td class="num">[Pendiente]</td><td class="num">[Pendiente]</td><td class="num" rowspan="3">[Pendiente]</td></tr>
+        <tr><td><strong>Rodilla (equilibrio)</strong></td><td class="num">[Pendiente]</td><td class="num">[Pendiente]</td><td class="num">[Pendiente]</td><td class="num">[Pendiente]</td><td class="num">[Pendiente]</td></tr>
+        <tr><td>Mínimas emisiones (f<sub>2</sub>)</td><td class="num">[Pendiente]</td><td class="num">[Pendiente]</td><td class="num">[Pendiente]</td><td class="num">[Pendiente]</td><td class="num">[Pendiente]</td></tr>
+      </tbody>
+    </table>
+
+    <h3>5.2 Microrred Comercial (250 kW pico, 70% D<sub>C</sub>)</h3>
+    <div class="fig-grid">
+      <figure>
+        <img src="../resultados/comercial/anual_pob100_g1500/frente_pareto.png" alt="Frente de Pareto Comercial" />
+        <figcaption>Figura 2a. Frente de Pareto — Comercial (<code>pob = 100</code>, <code>G = 1500</code>).</figcaption>
+      </figure>
+      <figure>
+        <img src="../resultados/comercial/anual_pob100_g1500/despacho_rodilla.png" alt="Despacho rodilla Comercial" />
+        <figcaption>Figura 2b. Despacho horario de 72 h y arbitraje en franjas — Comercial (rodilla).</figcaption>
+      </figure>
+    </div>
+
+    <h3>5.3 Microrred Industrial (500 kW pico, 80% D<sub>C</sub>)</h3>
+    <div class="fig-grid">
+      <figure>
+        <img src="../resultados/industrial/anual_pob100_g1500/frente_pareto.png" alt="Frente de Pareto Industrial" />
+        <figcaption>Figura 3a. Frente de Pareto — Industrial (<code>pob = 100</code>, <code>G = 1500</code>).</figcaption>
+      </figure>
+      <figure>
+        <img src="../resultados/industrial/anual_pob100_g1500/despacho_rodilla.png" alt="Despacho rodilla Industrial" />
+        <figcaption>Figura 3b. Despacho horario de 72 h y arbitraje en franjas — Industrial (rodilla).</figcaption>
+      </figure>
+    </div>
+
+    <h3>5.4 Microrred Residencial (100 kW pico, 50% D<sub>C</sub>)</h3>
+    <div class="fig-grid">
+      <figure>
+        <img src="../resultados/residencial/anual_pob100_g1500/frente_pareto.png" alt="Frente de Pareto Residencial" />
+        <figcaption>Figura 4a. Frente de Pareto — Residencial (<code>pob = 100</code>, <code>G = 1500</code>).</figcaption>
+      </figure>
+      <figure>
+        <img src="../resultados/residencial/anual_pob100_g1500/despacho_rodilla.png" alt="Despacho rodilla Residencial" />
+        <figcaption>Figura 4b. Despacho horario de 72 h y arbitraje en franjas — Residencial (rodilla).</figcaption>
+      </figure>
+    </div>
+
+    <h3>5.5 Ejes de análisis transversal (se completan con los CSV definitivos)</h3>
+    <ul>
+      <li><strong>Desempeño eólico en Bogotá:</strong> evaluar si NSGA-II descarta <code>WT</code> en la zona de mínimo costo y si introduce alguna fracción en el extremo de mínimas emisiones por su bajo factor LCA (<code>0,011 kg CO2e/kWh</code>).</li>
+      <li><strong>Arbitraje Valle–Punta y efecto de la tarifa simétrica:</strong> cuantificar con <code>despacho_rodilla.csv</code> cuánta energía se carga en Valle/diurno y se descarga o exporta en Punta (18:00–22:00).</li>
+      <li><strong>Costo marginal de abatimiento (MAC):</strong> calcular cuántos millones de COP/año cuesta evitar cada tonelada de $\text{CO}_2\text{e}$ en cada sector al desplazarse del extremo económico al extremo ambiental.</li>
+    </ul>
+  </section>
+
+  <!-- SECCIÓN 6 -->
+  <section id="sec6" class="card">
+    <h2>6. Interpretación para toma de decisiones y conclusiones <span class="badge-pending">Síntesis final pendiente</span></h2>
+    <p>
+      El frente de Pareto no impone una única respuesta, sino un <strong>menú técnico-económico</strong> para elegir la configuración según la prioridad del inversionista o regulador:
+    </p>
+    <ul>
+      <li><strong>Perfil financiero (prioridad $f_1$):</strong> optar por la zona baja del frente garantiza el respaldo obligatorio en las 7 fallas anuales con la mínima inversión en baterías y aprovechamiento solar de mayor retorno, a costa de mantener mayor dependencia de la red en horas no solares.</li>
+      <li><strong>Perfil equilibrado (solución rodilla):</strong> captura la mayor parte de la reducción de emisiones por peso invertido, antes de que el costo marginal de abatimiento crezca aceleradamente.</li>
+      <li><strong>Perfil descarbonización / metas ESG (prioridad $f_2$):</strong> se ubica en el extremo izquierdo del frente, maximizando el desplazamiento de compras a la red en franja Punta ($0,338\text{ kg CO}_2\text{e/kWh}$) dentro del presupuesto disponible.</li>
+    </ul>
+    <div class="pending-box">
+      <strong>Cierre cuantitativo:</strong> una vez ingresados los resultados de Industrial, Comercial y Residencial, aquí se incorporarán las recomendaciones específicas por sector y el resumen ejecutivo que servirá de base para la presentación final.
+    </div>
+  </section>
+
+  <footer>
+    Proyecto Final — Distribución y Almacenamiento de Energía | Universidad de América | Grupo 3 (Bogotá, 2026)
+  </footer>
+
+</div>
+</body>
+</html>

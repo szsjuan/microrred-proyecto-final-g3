@@ -1,0 +1,16 @@
+{
+  "caso": "industrial",
+  "modo": "anual",
+  "venta": true,
+  "pob": 50,
+  "semilla": 1,
+  "generaciones": 2500,
+  "evaluaciones": 125050,
+  "tiempo_s": 2361.2,
+  "soluciones_pareto": 50,
+  "hv_norm_01_final": 0.6082442210078314,
+  "ventana": "2200-2500",
+  "hv_crec": 0.03684168944774236,
+  "max_delta_hv_percent_ventana": 0.7671244371881245,
+  "hv_aplanado": false
+}

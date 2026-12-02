@@ -149,7 +149,7 @@
       width: 100%;
       border-collapse: collapse;
       margin: 0 0 14px;
-      font-size: 0.85rem;
+      font-size: 0.84rem;
     }
     th, td {
       border: 1px solid var(--border);
@@ -166,21 +166,21 @@
     .fig-grid-2 {
       display: grid;
       grid-template-columns: repeat(2, 1fr);
-      gap: 14px;
+      gap: 12px;
       margin: 14px 0;
     }
     .fig-full {
       margin: 14px 0;
     }
     .fig-center {
-      max-width: 680px;
+      max-width: 660px;
       margin: 14px auto;
     }
     figure {
       margin: 0;
       border: 1px solid var(--border);
       border-radius: 8px;
-      padding: 10px;
+      padding: 9px;
       background: #fff;
       break-inside: avoid;
     }
@@ -191,8 +191,8 @@
       border-radius: 4px;
     }
     figcaption {
-      margin-top: 8px;
-      font-size: 0.83rem;
+      margin-top: 6px;
+      font-size: 0.82rem;
       color: var(--muted);
       text-align: center;
     }
@@ -240,17 +240,20 @@
     }
     @page {
       size: A4 portrait;
-      margin: 14mm 13mm;
+      margin: 13mm 12mm;
     }
     @media print {
-      body { background: #fff; font-size: 9.8pt; }
+      body { background: #fff; font-size: 9.6pt; }
       .layout { max-width: 100%; padding: 0; }
       nav.toc { display: none; }
-      section.card { border: none; padding: 6px 0; margin-bottom: 12px; }
-      h2 { page-break-after: avoid; break-after: avoid; }
-      h3, .table-caption { page-break-after: avoid; break-after: avoid; }
+      section.card { border: none; padding: 6px 0; margin-bottom: 10px; }
+      h2, h3, .table-caption { page-break-after: avoid; break-after: avoid; }
       table, figure, .callout, .eq-box { page-break-inside: avoid; break-inside: avoid; }
       .page-break { page-break-before: always; break-before: page; }
+      .hv-page { page-break-before: always; break-before: page; }
+      .hv-page .fig-grid-2 { gap: 8px; margin: 6px 0; }
+      .hv-page figure { padding: 6px; }
+      .hv-page figure img { max-height: 68mm; object-fit: contain; margin: 0 auto; }
       header.hero { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
     }
   </style>
@@ -302,12 +305,14 @@
   <section id="sec2" class="card">
     <h2>2. Formulación matemática completa y nomenclatura</h2>
     <p>
-      El problema resuelve $\min_{\mathbf{x}} [f_1(\mathbf{x}),\, f_2(\mathbf{x})]$ sobre el cromosoma de $3 + 5T = 43.803$ variables de decisión ($\text{Cap}^{PV}, \text{Cap}^{WT}, \text{Cap}^{BSS}$ continuas de diseño; $p_t^{ch}, p_t^{dis}$ continuas y $x_t^{ch}, x_t^{dis}, x_t^{NC}$ binarias por hora). No se agregó ni eliminó ninguna variable de decisión respecto al código raíz, conservando intactos los operadores <code>CruceMixto</code>, <code>MutacionMixta</code> y la reparación factible <code>ReparacionBSS</code>.
+      El problema resuelve $\min_{\mathbf{x}} [f_1(\mathbf{x}),\, f_2(\mathbf{x})]$ sobre el cromosoma de $3 + 5T = 43.803$ variables de decisión ($\text{Cap}^{PV}, \text{Cap}^{WT}, \text{Cap}^{BSS}$ continuas de diseño; $P_t^{BSS,ch}, P_t^{BSS,dis}$ continuas y $x_t^{ch}, x_t^{dis}, x_t^{NC}$ binarias por hora). No se agregó ni eliminó ninguna variable de decisión respecto al código raíz, conservando intactos los operadores <code>CruceMixto</code>, <code>MutacionMixta</code> y la reparación factible <code>ReparacionBSS</code>.
     </p>
 
     <h3>2.1 Funciones objetivo ($f_1$ modificada y nueva $f_2$)</h3>
     <div class="eq-box">
-      $$f_1(\mathbf{x}) = C_{\text{inv}}^{\text{anual}} + \sum_{t=0}^{T-1} C_t^{om}, \qquad C_{\text{inv}}^{\text{anual}} = \text{CRF}\cdot\Big(\text{Cap}^{PV}C^{PV} + \text{Cap}^{WT}C^{WT} + \text{Cap}^{BSS}C^{BSS}\Big), \qquad \text{CRF} = \frac{r(1+r)^n}{(1+r)^n - 1} \qquad (1)$$
+      $$f_1(\mathbf{x}) = C_{\text{inv}}^{\text{anual}} + \sum_{t=0}^{T-1} C_t^{om} \qquad (1)$$
+      $$C_{\text{inv}} = \text{Cap}^{PV}C^{PV} + \text{Cap}^{WT}C^{WT} + \text{Cap}^{BSS}C^{BSS}, \qquad C_{\text{inv}}^{\text{anual}} = \text{CRF}\cdot C_{\text{inv}} \qquad (2)$$
+      $$\text{CRF} = \frac{r(1+r)^n}{(1+r)^n - 1} \qquad (3)$$
       $$C_t^{om} = \Big( P_t^{EG} \cdot C_t^{EG} + P_t^{PV} C_{om}^{PV} + P_t^{WT} C_{om}^{WT} + P_t^{BSS,ch} C_{om}^{BSS,ch} + P_t^{BSS,dis} C_{om}^{BSS,dis} + (1 - x_t^{NC}) D_t^{NC} C^{ENS} \Big)\Delta t \qquad (4)$$
       $$f_2(\mathbf{x}) = \sum_{t=0}^{T-1} \Big( P_t^{EG,+}\, EF_t^{EG} + P_t^{PV} EF^{PV} + P_t^{WT} EF^{WT} + P_t^{BSS,dis} EF^{BSS,dis} \Big)\Delta t, \qquad P_t^{EG,+} = \max(0,\, P_t^{EG}) \qquad (5)$$
     </div>
@@ -336,7 +341,7 @@
         </tr>
       </thead>
       <tbody>
-        <tr><td>$T,\; \Delta t$</td><td>Horizonte anual ($T = 8.760$) y paso de tiempo horario ($\Delta t = 1$)</td><td>h</td><td>Parámetro</td></tr>
+        <tr><td>$T,\; \Delta t$</td><td>Horizonte anual ($T = 8.760$) y paso de tiempo horario ($\Delta t = 1$)</td><td>h</td><td>Parámetro escalar</td></tr>
         <tr><td>$\text{Cap}^{PV}, \text{Cap}^{WT}, \text{Cap}^{BSS}$</td><td>Capacidades instaladas de solar PV, eólica WT y batería BSS</td><td>kW · kW · kWh</td><td>Var. continua (diseño)</td></tr>
         <tr><td>$P_t^{BSS,ch},\; P_t^{BSS,dis}$</td><td>Potencias horarias de carga y descarga de la batería</td><td>kW</td><td>Var. continua (operación)</td></tr>
         <tr><td>$x_t^{ch},\; x_t^{dis},\; x_t^{NC}$</td><td>Estados binarios de carga, descarga y atención de carga no crítica</td><td>— ({0, 1})</td><td>Var. binaria (operación)</td></tr>
@@ -344,9 +349,12 @@
         <tr><td>$G_t,\; T_{a,t},\; v_t$</td><td>Irradiancia solar horizontal, temperatura ambiente y velocidad del viento a 50 m</td><td>W/m² · °C · m/s</td><td>Parámetro horario</td></tr>
         <tr><td>$C^{PV}, C^{WT}, C^{BSS}$</td><td>Costos unitarios de inversión (CAPEX) de PV, WT y BSS</td><td>COP/kW · COP/kWh</td><td>Parámetro escalar</td></tr>
         <tr><td>$C_{om}^{PV}, C_{om}^{WT}, C_{om}^{BSS}$</td><td>Costos variables de operación y mantenimiento por energía generada/ciclada</td><td>COP/kWh</td><td>Parámetro escalar</td></tr>
-        <tr><td>$C^{ENS},\; r,\; n,\; B_{\max}$</td><td>Costo de racionamiento (CRO1), tasa WACC, vida útil (20 años) y presupuesto máximo</td><td>COP/kWh · % · años · COP</td><td>Parámetro escalar</td></tr>
-        <tr><td>$P_t^{PV},\; P_t^{WT},\; P_t^{EG},\; E_t^{BSS}$</td><td>Generación horaria PV/WT, intercambio con red (+compra / −venta) y energía en BSS</td><td>kW · kW · kW · kWh</td><td>Término calculado</td></tr>
-        <tr><td>$f_1(\mathbf{x}),\; C_{\text{inv}}^{\text{anual}},\; C_t^{om}$</td><td>Costo anualizado total, inversión anualizada (con CRF) y costo operativo horario</td><td>COP/año · COP/h</td><td>Término calculado</td></tr>
+        <tr><td>$C^{ENS},\; r,\; n,\; B_{\max},\; P_{EG,\max}$</td><td>Costo de racionamiento (CRO1), tasa WACC, vida útil (20 años), presupuesto máximo y límite de red</td><td>COP/kWh · % · años · COP · kW</td><td>Parámetro escalar</td></tr>
+        <tr><td>$\eta_{PE}^{PV},\; \gamma,\; \text{NOCT}$</td><td>Eficiencia del inversor PV, coeficiente térmico de potencia y temperatura nominal de operación</td><td>adim. · 1/°C · °C</td><td>Parámetro escalar</td></tr>
+        <tr><td>$\eta_{PE}^{WT},\; v_{ci},\; v_r,\; v_{co}$</td><td>Eficiencia del convertidor WT y velocidades de arranque, nominal y corte del aerogenerador</td><td>adim. · m/s</td><td>Parámetro escalar</td></tr>
+        <tr><td>$\eta_{ch},\; \eta_{dis},\; c_{\text{rate}},\; \text{SOC}_{\min/\max}$</td><td>Eficiencias de carga/descarga, tasa C máxima y límites operativos del estado de carga BSS</td><td>adim. · 1/h · adim.</td><td>Parámetro escalar</td></tr>
+        <tr><td>$T_{c,t},\; P_t^{PV},\; P_t^{WT},\; P_t^{EG},\; E_t^{BSS}$</td><td>Temperatura de celda PV, generación PV/WT, intercambio con red (+compra / −venta) y energía BSS</td><td>°C · kW · kW · kW · kWh</td><td>Término calculado</td></tr>
+        <tr><td>$C_{\text{inv}},\; \text{CRF},\; C_{\text{inv}}^{\text{anual}},\; C_t^{om},\; f_1(\mathbf{x})$</td><td>CAPEX total inicial, factor de recuperación de capital, inversión anualizada, costo horario y objetivo económico</td><td>COP · adim. · COP/año · COP/h</td><td>Término calculado</td></tr>
         <tr class="new-term"><td><strong>$C_t^{EG}$ (Modificado)</strong></td><td><strong>Tarifa horaria de red por franjas (Valle, Intermedia, Punta), remuneración simétrica</strong></td><td>COP/kWh</td><td><strong>Parámetro horario</strong></td></tr>
         <tr class="new-term"><td><strong>$EF_t^{EG}$ (Nuevo)</strong></td><td><strong>Factor de emisión horario de la red externa (SIN Colombia)</strong></td><td>kg CO<sub>2</sub>e/kWh</td><td><strong>Parámetro horario</strong></td></tr>
         <tr class="new-term"><td><strong>$EF^{PV}, EF^{WT}, EF^{BSS,dis}$ (Nuevos)</strong></td><td><strong>Factores de emisión de ciclo de vida (LCA) de PV, WT y descarga BSS</strong></td><td>kg CO<sub>2</sub>e/kWh</td><td><strong>Parámetro escalar</strong></td></tr>
@@ -375,6 +383,7 @@
         <tr><td><code>microrred/analisis_hv.py</code></td><td>Ajusta signo y etiquetas de $f_2$ (<code>kgCO2e</code>) conservando referencia normalizada <code>(1.1, 1.1)</code>.</td><td>Coherencia del hipervolumen bajo minimización simultánea.</td></tr>
         <tr><td><code>optimizar.py</code></td><td>Argumento <code>--caso</code>, selección de rodilla para <code>min [f1, f2]</code> y panel de <code>C_EG</code>/<code>EF_EG</code>.</td><td>Ejecución reproducible por escenario sin mezclar resultados.</td></tr>
         <tr><td><code>generar_entradas.py</code></td><td>Script nuevo que construye <code>perfiles.csv</code> y actualiza <code>parametros.csv</code> desde <code>clima.csv</code>.</td><td>Elimina edición manual en Excel y garantiza reproducibilidad.</td></tr>
+        <tr><td><code>docs/generar_figuras_informe.py</code></td><td>Script auxiliar que genera perfiles de demanda y despachos de 72 h centrados en falla real (<code>A=0</code>).</td><td>Reproduce las figuras de alta resolución del informe sin alterar <code>resultados/</code>.</td></tr>
       </tbody>
     </table>
   </section>
@@ -440,7 +449,7 @@
         </tr>
       </thead>
       <tbody>
-        <tr><td><code>tasa_anual</code> (WACC) / vida útil $n$</td><td class="num">11,5 / 20</td><td>%/año · años</td><td>Tasa real antes de impuestos bajo metodología regulatoria CREG (CRF = 0,1296).</td></tr>
+        <tr><td><code>tasa_anual</code> (WACC) / vida útil $n$</td><td class="num">11,5 / 20</td><td>%/año · años</td><td>Tasa real antes de impuestos bajo metodología regulatoria CREG (CRF = 0,1297).</td></tr>
         <tr><td><code>C_PV</code> / <code>Com_PV</code></td><td class="num">4.050.000 / 55</td><td>COP/kW · COP/kWh</td><td>PV comercial en cubierta (~1.000 USD/kW; IRENA 2024 / NREL ATB) × TRM 2025 [6], [7].</td></tr>
         <tr><td><code>C_WT</code> / <code>Com_WT</code></td><td class="num">10.130.000 / 80</td><td>COP/kW · COP/kWh</td><td>Eólica distribuida (~2.500 USD/kW; NREL ATB 2024 Distributed Wind) × TRM 2025 [7].</td></tr>
         <tr><td><code>C_BSS</code> / <code>Com_BSS_ch,dis</code></td><td class="num">1.820.000 / 35</td><td>COP/kWh · COP/kWh</td><td>BESS LFP comercial con PCS integrado (450 USD/kWh; IRENA/NREL) × TRM 2025 [6], [7].</td></tr>
@@ -493,20 +502,20 @@
   <section id="sec4" class="card page-break">
     <h2>4. Sintonización de NSGA-II: comparación $N=50$ vs. $2N=100$</h2>
     <p>
-      Acogiéndose al esquema experimental de la Sección 5 de la guía oficial del proyecto, se evaluaron dos tamaños de población —<strong>$N = 50$</strong> y <strong>$2N = 100$</strong>— en las tres microrredes en modo anual (43.803 variables), con evaluación de hipervolumen cada 20 generaciones (<code>--hv_cada 20</code>) y criterio de aplanamiento definido como un crecimiento acumulado inferior a <strong>1,0%</strong> en la ventana final de 300 generaciones. Dado que <code>pymoo</code> evalúa la población inicial más $G$ generaciones, el esfuerzo computacional exacto es $E = N(G+1)$ evaluaciones.
+      Acogiéndose al esquema experimental de la Sección 5 de la guía oficial del proyecto, se evaluaron dos tamaños de población —<strong>$N = 50$</strong> y <strong>$2N = 100$</strong>— en las tres microrredes en modo anual (43.803 variables), con evaluación de hipervolumen cada 20 generaciones (<code>--hv_cada 20</code>) y criterio de aplanamiento definido como un crecimiento acumulado inferior a <strong>1,0%</strong> en una ventana móvil de 300 generaciones. Dado que <code>pymoo</code> evalúa la población inicial más $G$ generaciones, el esfuerzo computacional exacto es $E = N(G+1)$ evaluaciones.
     </p>
 
-    <div class="table-caption">Tabla 7. Sintonización completa de NSGA-II por número de evaluaciones $N(G+1)$, tiempo y convergencia en las 3 microrredes.</div>
+    <div class="table-caption">Tabla 7. Sintonización completa de NSGA-II: menor generación de aplanamiento sostenido ($G^*$), horizonte ejecutado ($G_{\max}$), evaluaciones, tiempo y convergencia.</div>
     <table>
       <thead>
         <tr>
           <th>Microrred</th>
-          <th class="center">Configuración</th>
-          <th class="num">Evaluaciones</th>
+          <th class="center">Config. ($G_{\max}$)</th>
+          <th class="num">$G^*$ aplan. (evals.)**</th>
+          <th class="num">Evals. $G_{\max}$</th>
           <th class="num">Tiempo [min]</th>
           <th class="num">HV final*</th>
-          <th class="num">Crec. ventana</th>
-          <th class="num">Máx. ΔHV</th>
+          <th class="num">Crec. final</th>
           <th class="center">Aplanado</th>
         </tr>
       </thead>
@@ -514,107 +523,110 @@
         <tr>
           <td rowspan="2"><strong>Comercial</strong></td>
           <td class="center"><code>pob=50, G=1500</code></td>
+          <td class="num">580 (29.050)</td>
           <td class="num">75.050</td>
           <td class="num">15,0</td>
           <td class="num">0,616671</td>
           <td class="num">0,292%</td>
-          <td class="num">0,196%</td>
           <td class="center"><span class="badge-ok">True</span></td>
         </tr>
         <tr class="highlight">
           <td class="center"><code>pob=100, G=1500</code> ★</td>
+          <td class="num">840 (84.100)</td>
           <td class="num">150.100</td>
           <td class="num">26,0</td>
           <td class="num">0,625575</td>
           <td class="num">0,293%</td>
-          <td class="num">0,099%</td>
           <td class="center"><span class="badge-ok">True</span></td>
         </tr>
 
         <tr>
           <td rowspan="3"><strong>Industrial</strong></td>
           <td class="center"><code>pob=50, G=2500</code></td>
+          <td class="num">No aplana</td>
           <td class="num">125.050</td>
           <td class="num">39,4†</td>
           <td class="num">0,608244*</td>
           <td class="num">3,684%</td>
-          <td class="num">0,767%</td>
           <td class="center"><span class="badge-warn">False</span></td>
         </tr>
         <tr>
           <td class="center"><code>pob=100, G=1500</code></td>
+          <td class="num">No aplana</td>
           <td class="num">150.100</td>
           <td class="num">20,1</td>
           <td class="num">0,581796</td>
           <td class="num">5,199%</td>
-          <td class="num">1,343%</td>
           <td class="center"><span class="badge-warn">False</span></td>
         </tr>
         <tr class="highlight">
           <td class="center"><code>pob=100, G=2000</code> ★</td>
+          <td class="num">1.860 (186.100)</td>
           <td class="num">200.100</td>
           <td class="num">25,9</td>
           <td class="num">0,581415</td>
           <td class="num">0,678%</td>
-          <td class="num">0,102%</td>
           <td class="center"><span class="badge-ok">True</span></td>
         </tr>
 
         <tr>
           <td rowspan="2"><strong>Residencial</strong></td>
           <td class="center"><code>pob=50, G=3500</code></td>
+          <td class="num">3.040 (152.050)</td>
           <td class="num">175.050</td>
           <td class="num">25,5</td>
           <td class="num">0,638750</td>
           <td class="num">0,349%</td>
-          <td class="num">0,279%</td>
           <td class="center"><span class="badge-ok">True</span></td>
         </tr>
         <tr class="highlight">
           <td class="center"><code>pob=100, G=1500</code> ★</td>
+          <td class="num">1.380 (138.100)</td>
           <td class="num">150.100</td>
           <td class="num">19,6</td>
           <td class="num">0,682741</td>
           <td class="num">0,972%</td>
-          <td class="num">0,162%</td>
           <td class="center"><span class="badge-ok">True</span></td>
         </tr>
       </tbody>
     </table>
-    <p style="font-size:0.82rem; color:var(--muted); margin-top:-8px;">
-      <em>*Nota metodológica sobre HV:</em> cada hipervolumen está normalizado respecto al ideal y nadir propios de su corrida; por ello, en Industrial <code>pob=50</code> exhibe un HV local aparentemente mayor (<code>0,6082</code>) únicamente porque su frente quedó truncado en un rango estrecho (<code>PV 325–375 kW</code>), inflando el área relativa frente al rango completo explorado por <code>pob=100</code> (<code>PV 68–375 kW</code>).<br />
-      <em>†Nota sobre tiempo de reloj:</em> todas las corridas se ejecutaron en la misma estación de trabajo; la mayor duración de <code>Industrial pob=50</code> (39,4 min para 125.050 evals. frente a 25,9 min para 200.100 evals.) obedece a carga concurrente de CPU por aplicaciones en segundo plano, lo que confirma que el <strong>número de evaluaciones</strong> es la única métrica estricta de esfuerzo computacional.
+    <p style="font-size:0.81rem; color:var(--muted); margin-top:-8px;">
+      <em>**Menor $G^*$ de aplanamiento sostenido:</em> primera generación desde la cual el crecimiento acumulado en ventana móvil de 300 generaciones permanece por debajo de 1,0% hasta $G_{\max}$ (en Industrial <code>pob=100</code> el primer cruce ocurre en $G=1.780$ con 0,976%, y en Residencial <code>pob=100</code> en $G=780$ con 0,987%). El horizonte $G_{\max}$ se extendió más allá de $G^*$ para verificar estabilidad sostenida.<br />
+      <em>*Nota sobre HV:</em> cada hipervolumen se normaliza con el ideal y nadir propios de su corrida; en Industrial <code>pob=50</code> exhibe un HV local mayor (<code>0,6082</code>) solo porque su frente quedó truncado en <code>PV 325–375 kW</code>, inflando el área relativa frente al rango completo explorado por <code>pob=100</code> (<code>PV 68–375 kW</code>).<br />
+      <em>†Nota sobre tiempo de reloj:</em> todas las corridas se ejecutaron en la misma estación de trabajo; la mayor duración de <code>Industrial pob=50</code> (39,4 min) frente a <code>pob=100</code> (25,9 min) obedece a carga concurrente de CPU en segundo plano, confirmando que el <strong>número de evaluaciones</strong> es la métrica estricta de esfuerzo computacional.
     </p>
 
     <div class="callout">
-      <strong>Conclusión por número de evaluaciones:</strong> duplicar la población ($2N = 100$) resulta superior a prolongar $N = 50$ en los tres casos: (1) en <strong>Residencial</strong>, <code>pob=100</code> aplana con <strong>14% menos evaluaciones</strong> (150.100 vs. 175.050) y escapa del óptimo local en el que cayó <code>pob=50</code> (eólica fija de 5,7 kW en todas las soluciones, estrictamente dominada por <code>pob=100</code> con 59,1 M COP menos en mínimo costo); (2) en <strong>Industrial</strong>, <code>pob=50</code> no logra aplanar ni en 125.050 evaluaciones (<code>3,68%</code>) y trunca el frente, mientras que <code>pob=100</code> alcanza convergencia plena y cobertura total en 200.100 evaluaciones (<code>G=2000</code>); (3) en <strong>Comercial</strong>, aunque <code>pob=50</code> aplana con 75.050 evaluaciones, <code>pob=100</code> (150.100 evals.) duplica la densidad del frente, mejora el HV en +1,44% y reduce a la mitad la oscilación máxima (<code>0,099%</code>).
+      <strong>Conclusión por número de evaluaciones:</strong> duplicar la población ($2N = 100$) resulta superior a prolongar $N = 50$ en los tres casos: (1) en <strong>Residencial</strong>, <code>pob=100</code> logra aplanamiento sostenido con menos evaluaciones tanto en $G^*$ (<strong>138.100 vs. 152.050</strong>) como en $G_{\max}$ (150.100 vs. 175.050) y escapa del óptimo local en el que cayó <code>pob=50</code> (eólica fija de 5,7 kW en todas las soluciones, estrictamente dominada por <code>pob=100</code> con 59,1 M COP menos en mínimo costo); (2) en <strong>Industrial</strong>, <code>pob=50</code> no aplana ni en 125.050 evaluaciones (<code>3,68%</code>) y trunca el frente, mientras que <code>pob=100</code> alcanza aplanamiento sostenido en <strong>186.100 evaluaciones</strong> ($G^*=1.860$) cubriendo todo el frente; (3) en <strong>Comercial</strong>, aunque <code>pob=50</code> aplana antes ($G^*=580$, 29.050 evals.), <code>pob=100</code> ($G^*=840$, 84.100 evals.) duplica la densidad del frente (100 soluciones), mejora el HV en +1,44% y reduce a la mitad la oscilación máxima (<code>0,099%</code>).
     </div>
 
-    <div class="fig-grid-2">
-      <figure>
-        <img src="../resultados/comercial/anual_pob50_g1500/hv.png" alt="HV Comercial pob 50" />
-        <figcaption>Figura 2a. HV Comercial — <code>pob=50, G=1500</code> (75.050 evals., aplanado).</figcaption>
-      </figure>
-      <figure>
-        <img src="../resultados/comercial/anual_pob100_g1500/hv.png" alt="HV Comercial pob 100" />
-        <figcaption>Figura 2b. HV Comercial — <code>pob=100, G=1500</code> (150.100 evals., seleccionada).</figcaption>
-      </figure>
-      <figure>
-        <img src="../resultados/industrial/anual_pob50_g2500/hv.png" alt="HV Industrial pob 50" />
-        <figcaption>Figura 2c. HV Industrial — <code>pob=50, G=2500</code> (125.050 evals., no aplanado).</figcaption>
-      </figure>
-      <figure>
-        <img src="../resultados/industrial/anual_pob100_g2000/hv.png" alt="HV Industrial pob 100" />
-        <figcaption>Figura 2d. HV Industrial — <code>pob=100, G=2000</code> (200.100 evals., seleccionada).</figcaption>
-      </figure>
-      <figure>
-        <img src="../resultados/residencial/anual_pob50_g3500/hv.png" alt="HV Residencial pob 50" />
-        <figcaption>Figura 2e. HV Residencial — <code>pob=50, G=3500</code> (175.050 evals., óptimo local).</figcaption>
-      </figure>
-      <figure>
-        <img src="../resultados/residencial/anual_pob100_g1500/hv.png" alt="HV Residencial pob 100" />
-        <figcaption>Figura 2f. HV Residencial — <code>pob=100, G=1500</code> (150.100 evals., seleccionada).</figcaption>
-      </figure>
+    <div class="hv-page">
+      <div class="fig-grid-2">
+        <figure>
+          <img src="../resultados/comercial/anual_pob50_g1500/hv.png" alt="HV Comercial pob 50" />
+          <figcaption>Figura 2a. HV Comercial — <code>pob=50, G=1500</code> ($G^*=580$, aplanado).</figcaption>
+        </figure>
+        <figure>
+          <img src="../resultados/comercial/anual_pob100_g1500/hv.png" alt="HV Comercial pob 100" />
+          <figcaption>Figura 2b. HV Comercial — <code>pob=100, G=1500</code> ($G^*=840$, seleccionada).</figcaption>
+        </figure>
+        <figure>
+          <img src="../resultados/industrial/anual_pob50_g2500/hv.png" alt="HV Industrial pob 50" />
+          <figcaption>Figura 2c. HV Industrial — <code>pob=50, G=2500</code> (125.050 evals., no aplanado).</figcaption>
+        </figure>
+        <figure>
+          <img src="../resultados/industrial/anual_pob100_g2000/hv.png" alt="HV Industrial pob 100" />
+          <figcaption>Figura 2d. HV Industrial — <code>pob=100, G=2000</code> ($G^*=1.860$, seleccionada).</figcaption>
+        </figure>
+        <figure>
+          <img src="../resultados/residencial/anual_pob50_g3500/hv.png" alt="HV Residencial pob 50" />
+          <figcaption>Figura 2e. HV Residencial — <code>pob=50, G=3500</code> ($G^*=3.040$, óptimo local).</figcaption>
+        </figure>
+        <figure>
+          <img src="../resultados/residencial/anual_pob100_g1500/hv.png" alt="HV Residencial pob 100" />
+          <figcaption>Figura 2f. HV Residencial — <code>pob=100, G=1500</code> ($G^*=1.380$, seleccionada).</figcaption>
+        </figure>
+      </div>
     </div>
   </section>
 
@@ -650,7 +662,7 @@
       Para seleccionar una solución de compromiso objetiva y libre de pesos subjetivos en cada frente de Pareto, se utiliza la <strong>solución rodilla (<em>knee point</em>)</strong> definida como la solución no dominada $i^*$ con mínima distancia euclidiana al punto ideal normalizado $(0, 0)$:
     </p>
     <div class="eq-box">
-      $$i^* = \arg\min_{i}\;\sqrt{\big(\tilde{f}_{1,i}\big)^2 + \big(\tilde{f}_{2,i}\big)^2}, \qquad \tilde{f}_{k,i} = \frac{f_{k,i} - f_k^{\min}}{f_k^{\max} - f_k^{\min}} \in [0, 1], \quad k \in \{1, 2\} \qquad (12)$$
+      $$i^* = \arg\min_{i}\;\sqrt{(\tilde{f}_{1,i})^2 + (\tilde{f}_{2,i})^2}, \qquad \tilde{f}_{k,i} = \frac{f_{k,i} - f_k^{\min}}{f_k^{\max} - f_k^{\min}} \in [0, 1], \quad k \in \{1, 2\} \qquad (12)$$
     </div>
 
     <div class="table-caption">Tabla 8. Resumen comparativo de soluciones extremas y solución rodilla en las tres microrredes (corridas ganadoras 2N = 100).</div>
@@ -758,7 +770,7 @@
     <div class="fig-full">
       <figure>
         <img src="despacho_falla_industrial.png" alt="Despacho horario Industrial con falla real" />
-        <figcaption>Figura 4b. Despacho horario de 72 h (14–16 feb 2024) en la solución rodilla Industrial, mostrando respaldo en isla de 329 kW con la batería de 720 kWh el 15-feb 19:00.</figcaption>
+        <figcaption>Figura 4b. Despacho horario de 72 h (14–16 feb 2024) en la solución rodilla Industrial, mostrando respaldo en isla de 360 kW (carga crítica del 15-feb 19:00; promedio anual de 329,1 kW en las 7 fallas) con la batería de 720 kWh.</figcaption>
       </figure>
     </div>
     <p>
